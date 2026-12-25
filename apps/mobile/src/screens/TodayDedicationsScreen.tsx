@@ -1,14 +1,16 @@
 import type { Dedication, UserProfile } from '@daily-learning/shared';
-import { Link } from 'expo-router';
+import { useRouter } from 'expo-router';
 import { useEffect, useState } from 'react';
-import { ActivityIndicator, FlatList, StyleSheet, Text, View } from 'react-native';
-import { SafeAreaView } from 'react-native-safe-area-context';
+import { Pressable, StyleSheet } from 'react-native';
 
+import { Button, Card, Chip, Screen, ScreenTitle, Skeleton, Txt } from '../components/ui';
 import { t } from '../i18n/strings';
 import { fetchDedicationsForDate } from '../services/dedications';
 import { colors } from '../theme/colors';
-import { getDedicationTypeLabels } from '../utils/dedicationLabels';
-import { isRTL } from '../utils/rtl';
+import { fonts } from '../theme/fonts';
+import { toDateOnlyString } from '../utils/date';
+import { getDedicationTone, getDedicationTypeLabels } from '../utils/dedicationLabels';
+import { formatCivilDate, formatHebrewDay } from '../utils/hebrewDate';
 
 interface Props {
   profile: UserProfile;
@@ -17,7 +19,7 @@ interface Props {
 }
 
 export function TodayDedicationsScreen({ profile, date }: Props) {
-  const rtl = isRTL(profile.language);
+  const router = useRouter();
   const s = t(profile.language);
   const dedicationTypeLabels = getDedicationTypeLabels(profile.language);
   const [dedications, setDedications] = useState<Dedication[]>([]);
@@ -39,147 +41,63 @@ export function TodayDedicationsScreen({ profile, date }: Props) {
     };
   }, [date]);
 
+  const isToday = date === toDateOnlyString(new Date());
+
   return (
-    <SafeAreaView style={styles.container} edges={['bottom']}>
-      <View style={styles.headerRow}>
-        <View>
-          <Text style={[styles.title, rtl && styles.textRTL]}>{s.recentDedications.title}</Text>
-          {/* Rendered LTR regardless of interface language, so the date's digits don't reorder under RTL. */}
-          <Text style={[styles.date, rtl && styles.dateRTL]}>{date}</Text>
-        </View>
-        <Link href="/dedications/new" style={styles.newLink}>
-          <Text style={styles.newLinkText}>{s.recentDedications.newDedicationLink}</Text>
-        </Link>
-      </View>
+    <Screen>
+      <ScreenTitle
+        title={isToday ? s.recentDedications.title : s.recentDedications.otherDayTitle}
+        subtitle={`${formatHebrewDay(date, profile.language)} · ${formatCivilDate(date)}`}
+      />
 
       {loading ? (
-        <View style={styles.centerFill}>
-          <ActivityIndicator size="large" />
-        </View>
+        <>
+          <Skeleton height={116} />
+          <Skeleton height={116} />
+        </>
       ) : error ? (
-        <View style={styles.centerFill}>
-          <Text style={styles.errorText}>{error}</Text>
-        </View>
+        <Card>
+          <Txt variant="error" center>
+            {error}
+          </Txt>
+        </Card>
       ) : dedications.length === 0 ? (
-        <View style={styles.centerFill}>
-          <Text style={[styles.emptyText, rtl && styles.textRTL]}>{s.recentDedications.emptyText}</Text>
-        </View>
+        <Card style={styles.empty}>
+          <Txt variant="muted" center>
+            {s.recentDedications.emptyText}
+          </Txt>
+        </Card>
       ) : (
-        <FlatList
-          data={dedications}
-          keyExtractor={(dedication) => dedication.id}
-          contentContainerStyle={styles.list}
-          renderItem={({ item: dedication }) => (
-            <View style={styles.card}>
-              <Text style={[styles.cardType, rtl && styles.textRTL]}>
-                {dedicationTypeLabels[dedication.type]}
-              </Text>
-              <Text style={[styles.cardText, rtl && styles.textRTL]}>{dedication.dedication_text}</Text>
-              <Text style={[styles.cardDonor, rtl && styles.textRTL]}>
-                {dedication.donor_name ? s.recentDedications.donorPrefix(dedication.donor_name) : s.common.anonymous}
-              </Text>
-            </View>
-          )}
-        />
+        dedications.map((dedication) => (
+          <Card key={dedication.id} style={styles.card}>
+            <Chip label={dedicationTypeLabels[dedication.type]} tone={getDedicationTone(dedication.type)} />
+            <Txt style={styles.cardText}>{dedication.dedication_text}</Txt>
+            <Txt style={styles.donor}>
+              {dedication.donor_name ? s.recentDedications.donorPrefix(dedication.donor_name) : s.common.anonymous}
+            </Txt>
+          </Card>
+        ))
       )}
 
-      <Link href="/dedications/my" style={styles.myLink}>
-        <Text style={styles.myLinkText}>{s.myDedications.title}</Text>
-      </Link>
-    </SafeAreaView>
+      <Button
+        icon="plus"
+        label={s.recentDedications.newDedicationLink}
+        onPress={() => router.push('/dedications/new')}
+      />
+      <Pressable role="link" style={styles.myLink} onPress={() => router.push('/dedications/my')}>
+        <Txt variant="strong" center style={styles.myLinkText}>
+          {s.myDedications.title}
+        </Txt>
+      </Pressable>
+    </Screen>
   );
 }
 
 const styles = StyleSheet.create({
-  container: {
-    flex: 1,
-    backgroundColor: colors.paper0,
-    padding: 16,
-  },
-  headerRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    marginBottom: 12,
-  },
-  title: {
-    fontSize: 19,
-    fontWeight: '800',
-    color: colors.ink900,
-  },
-  date: {
-    fontSize: 13,
-    fontWeight: '700',
-    color: colors.teal600,
-    marginTop: 2,
-  },
-  dateRTL: {
-    textAlign: 'right',
-  },
-  newLink: {
-    backgroundColor: colors.teal100,
-    borderRadius: 999,
-    paddingVertical: 8,
-    paddingHorizontal: 14,
-  },
-  newLinkText: {
-    color: colors.teal600,
-    fontSize: 13,
-    fontWeight: '700',
-  },
-  centerFill: {
-    flex: 1,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  errorText: {
-    color: colors.danger,
-    textAlign: 'center',
-  },
-  emptyText: {
-    color: colors.slate500,
-    fontSize: 15,
-    textAlign: 'center',
-  },
-  textRTL: {
-    writingDirection: 'rtl',
-    textAlign: 'right',
-  },
-  list: {
-    gap: 8,
-  },
-  card: {
-    borderWidth: 1,
-    borderColor: colors.line,
-    backgroundColor: colors.paper50,
-    borderRadius: 16,
-    padding: 12,
-    gap: 4,
-    marginBottom: 8,
-  },
-  cardType: {
-    fontSize: 15,
-    fontWeight: '700',
-    color: colors.ink900,
-  },
-  cardText: {
-    fontSize: 14,
-    color: colors.ink700,
-  },
-  cardDonor: {
-    fontSize: 12,
-    color: colors.slate300,
-    marginTop: 4,
-  },
-  myLink: {
-    alignItems: 'center',
-    paddingVertical: 12,
-    borderTopWidth: 1,
-    borderTopColor: colors.line,
-  },
-  myLinkText: {
-    color: colors.teal600,
-    fontSize: 14,
-    fontWeight: '600',
-  },
+  empty: { paddingVertical: 40 },
+  card: { gap: 6 },
+  cardText: { fontFamily: fonts.medium, fontSize: 17, lineHeight: 26 },
+  donor: { fontSize: 14, lineHeight: 22, color: colors.muted },
+  myLink: { minHeight: 44, justifyContent: 'center' },
+  myLinkText: { color: colors.tealDark },
 });

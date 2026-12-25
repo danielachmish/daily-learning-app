@@ -52,14 +52,14 @@ const styles = StyleSheet.create({
   timeButton: {
     alignSelf: 'flex-start',
     borderWidth: 1.5,
-    borderColor: colors.teal400,
+    borderColor: colors.line,
     borderRadius: 999,
     paddingVertical: 10,
     paddingHorizontal: 20,
   },
   timeButtonText: {
     fontSize: 18,
-    color: colors.teal600,
+    color: colors.ink,
     fontWeight: '600',
   },
 });

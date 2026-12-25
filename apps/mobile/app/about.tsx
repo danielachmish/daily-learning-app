@@ -1,10 +1,12 @@
-import { Linking, Pressable, StyleSheet, Text, View } from 'react-native';
-import { SafeAreaView } from 'react-native-safe-area-context';
+import { Linking, Pressable, StyleSheet } from 'react-native';
 
+import { Icon } from '../src/components/Icon';
+import { Card, Screen, ScreenTitle, Txt } from '../src/components/ui';
 import { useAuth } from '../src/hooks/useAuth';
 import { ACCESSIBILITY_STATEMENT_URL, PRIVACY_POLICY_URL, TERMS_URL } from '../src/constants/legalUrls';
 import { t } from '../src/i18n/strings';
 import { colors } from '../src/theme/colors';
+import { fonts } from '../src/theme/fonts';
 import { isRTL } from '../src/utils/rtl';
 
 /**
@@ -23,65 +25,44 @@ export default function AboutScreen() {
   const rtl = isRTL(language);
   const s = t(language);
 
+  const links = [
+    { label: s.about.privacyPolicy, url: PRIVACY_POLICY_URL },
+    { label: s.about.termsOfUse, url: TERMS_URL },
+    { label: s.about.accessibilityStatement, url: ACCESSIBILITY_STATEMENT_URL },
+  ];
+
   return (
-    <SafeAreaView style={styles.container} edges={['bottom']}>
-      <Text style={[styles.title, rtl && styles.textRTL]}>{s.about.title}</Text>
+    <Screen top={false}>
+      <ScreenTitle title={s.about.title} />
 
-      <View style={styles.linkList}>
-        <Pressable style={styles.linkRow} onPress={() => Linking.openURL(PRIVACY_POLICY_URL)}>
-          <Text style={[styles.linkText, rtl && styles.textRTL]}>{s.about.privacyPolicy}</Text>
-        </Pressable>
-        <Pressable style={styles.linkRow} onPress={() => Linking.openURL(TERMS_URL)}>
-          <Text style={[styles.linkText, rtl && styles.textRTL]}>{s.about.termsOfUse}</Text>
-        </Pressable>
-        <Pressable style={styles.linkRow} onPress={() => Linking.openURL(ACCESSIBILITY_STATEMENT_URL)}>
-          <Text style={[styles.linkText, rtl && styles.textRTL]}>{s.about.accessibilityStatement}</Text>
-        </Pressable>
-      </View>
+      <Card style={styles.menu}>
+        {links.map(({ label, url }, index) => (
+          <Pressable
+            key={url}
+            role="link"
+            style={[styles.row, index > 0 && styles.rowBorder]}
+            onPress={() => Linking.openURL(url)}
+          >
+            <Txt style={styles.rowText}>{label}</Txt>
+            <Icon name={rtl ? 'left' : 'right'} color={colors.muted} />
+          </Pressable>
+        ))}
+      </Card>
 
-      <Pressable onPress={() => Linking.openURL('https://danielachmish.com')}>
-        <Text style={styles.creditText}>{s.about.credit}</Text>
+      <Pressable style={styles.credit} onPress={() => Linking.openURL('https://danielachmish.com')}>
+        <Txt variant="small" center style={styles.creditText}>
+          {s.about.credit}
+        </Txt>
       </Pressable>
-    </SafeAreaView>
+    </Screen>
   );
 }
 
 const styles = StyleSheet.create({
-  container: {
-    flex: 1,
-    backgroundColor: colors.paper0,
-    padding: 20,
-    gap: 8,
-  },
-  title: {
-    fontSize: 20,
-    fontWeight: '800',
-    color: colors.ink900,
-    marginBottom: 12,
-  },
-  textRTL: {
-    writingDirection: 'rtl',
-    textAlign: 'right',
-  },
-  linkList: {
-    borderTopWidth: 1,
-    borderTopColor: colors.line,
-  },
-  linkRow: {
-    paddingVertical: 16,
-    borderBottomWidth: 1,
-    borderBottomColor: colors.line,
-  },
-  linkText: {
-    fontSize: 16,
-    color: colors.ink700,
-  },
-  creditText: {
-    textAlign: 'center',
-    color: colors.slate300,
-    fontSize: 12,
-    marginTop: 'auto',
-    paddingTop: 24,
-    textDecorationLine: 'underline',
-  },
+  menu: { padding: 0 },
+  row: { flexDirection: 'row', alignItems: 'center', minHeight: 57, paddingHorizontal: 18 },
+  rowBorder: { borderTopWidth: 1, borderTopColor: colors.line },
+  rowText: { flex: 1, fontFamily: fonts.medium },
+  credit: { minHeight: 44, justifyContent: 'center', marginTop: 'auto' },
+  creditText: { textDecorationLine: 'underline' },
 });

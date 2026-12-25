@@ -19,12 +19,14 @@ export interface AppStrings {
     anonymous: string;
   };
   login: {
-    title: string;
     emailPlaceholder: string;
     passwordPlaceholder: string;
+    showPassword: string;
+    hidePassword: string;
     missingFields: string;
     submit: string;
     noAccount: string;
+    registerLink: string;
   };
   chooseTrack: {
     firstTimeTitle: string;
@@ -33,6 +35,8 @@ export interface AppStrings {
     changeSubtitle: string;
     men: string;
     women: string;
+    menNote: string;
+    womenNote: string;
     current: string;
     saved: string;
   };
@@ -51,6 +55,7 @@ export interface AppStrings {
     missingFields: string;
     submit: string;
     haveAccount: string;
+    loginLink: string;
     legalPrefix: string;
     termsOfUse: string;
     legalAnd: string;
@@ -86,17 +91,26 @@ export interface AppStrings {
   dailyLesson: {
     prevDay: string;
     nextDay: string;
-    calendarLink: string;
     shareLink: string;
-    trackLink: string;
     noLessonForDate: string;
+    todayTitle: string;
+    otherDayTitle: string;
+    trackChip: { men: string; women: string };
+    zoomButton: string;
+    downloadButton: string;
+    zoomIn: string;
+    zoomOut: string;
+    closeViewer: string;
+    streakTitle: (days: number) => string;
+    streakNote: string;
+    streakDoneNote: string;
+    dedicateTitle: { men: string; women: string };
+    dedicateNote: string;
     completeButton: string;
+    completeOtherDayButton: string;
     completedButton: string;
     encouragementMessages: (streak?: number) => string[];
     dedicationsLinkWithCount: (count: number) => string;
-    dedicationsLinkNone: string;
-    aboutLink: string;
-    signOut: string;
     credit: string;
     shareMessage: (link: string) => string;
   };
@@ -146,6 +160,7 @@ export interface AppStrings {
   };
   recentDedications: {
     title: string;
+    otherDayTitle: string;
     newDedicationLink: string;
     emptyText: string;
     donorPrefix: (name: string) => string;
@@ -155,7 +170,40 @@ export interface AppStrings {
     monthLabels: string[];
     legendCompleted: string;
     legendMissed: string;
-    legendNoLesson: string;
+    legendToday: string;
+    title: string;
+    subtitle: string;
+    daysThisMonth: string;
+    daysOtherMonth: string;
+    streakLabel: string;
+    catchUpNote: string;
+    prevMonth: string;
+    nextMonth: string;
+  };
+  hebrewCalendar: {
+    /** Nisan first; the 12th is Adar in a common year. */
+    months: string[];
+    adarI: string;
+    adarII: string;
+    weekdays: string[];
+    /** The 54 weekly portions, in order. */
+    portions: string[];
+    portion: (name: string) => string;
+  };
+  nav: {
+    today: string;
+    calendar: string;
+    dedications: string;
+    account: string;
+    back: string;
+  };
+  account: {
+    title: string;
+    trackQuestion: string;
+    myDedications: string;
+    share: string;
+    about: string;
+    signOut: string;
   };
   notificationSettings: {
     title: string;
@@ -236,12 +284,14 @@ const he: AppStrings = {
     anonymous: 'אנונימי',
   },
   login: {
-    title: 'התחברות',
     emailPlaceholder: 'אימייל',
     passwordPlaceholder: 'סיסמה',
+    showPassword: 'הצגת הסיסמה',
+    hidePassword: 'הסתרת הסיסמה',
     missingFields: 'נא למלא אימייל וסיסמה.',
-    submit: 'התחבר/י',
-    noAccount: 'אין לך חשבון? הרשמ/י כאן',
+    submit: 'כניסה ללימוד של היום',
+    noAccount: 'עוד אין לך חשבון?',
+    registerLink: 'להרשמה',
   },
   chooseTrack: {
     firstTimeTitle: 'באיזה מסלול תרצה/י ללמוד?',
@@ -250,7 +300,9 @@ const he: AppStrings = {
     changeSubtitle: 'בחר/י את המסלול שהלימוד היומי יוצג לפיו.',
     men: 'גברים',
     women: 'נשים',
-    current: 'המסלול הנוכחי',
+    menNote: 'החוברת של מסלול הגברים',
+    womenNote: 'החוברת של מסלול הנשים',
+    current: 'המסלול שלך עכשיו',
     saved: 'המסלול עודכן.',
   },
   register: {
@@ -266,8 +318,9 @@ const he: AppStrings = {
     languageHebrew: 'עברית',
     languageEnglish: 'English',
     missingFields: 'נא למלא את כל השדות.',
-    submit: 'הרשמ/י',
-    haveAccount: 'כבר יש לך חשבון? התחבר/י',
+    submit: 'הרשמה',
+    haveAccount: 'כבר יש לך חשבון?',
+    loginLink: 'לכניסה',
     legalPrefix: 'בהרשמה אני מסכים/ה ל ',
     termsOfUse: 'תנאי השימוש',
     legalAnd: ' ול ',
@@ -301,13 +354,25 @@ const he: AppStrings = {
     trialNote: 'לא תחויב/י היום. אפשר לבטל בכל רגע במהלך תקופת הניסיון — בלי תשלום.',
   },
   dailyLesson: {
-    prevDay: '‹ אתמול',
-    nextDay: 'מחר ›',
-    calendarLink: 'לוח שנה',
+    prevDay: 'יום קודם',
+    nextDay: 'יום הבא',
     shareLink: 'שיתוף',
-    trackLink: 'מסלול',
     noLessonForDate: 'לא קיים לימוד לתאריך זה.',
-    completeButton: 'סיימתי',
+    todayTitle: 'הלימוד של היום',
+    otherDayTitle: 'הלימוד היומי',
+    trackChip: { men: 'מסלול גברים', women: 'מסלול נשים' },
+    zoomButton: 'הגדלה',
+    downloadButton: 'הורדה',
+    zoomIn: 'הגדלת התצוגה',
+    zoomOut: 'הקטנת התצוגה',
+    closeViewer: 'סגירה',
+    streakTitle: (days) => (days === 1 ? 'יום אחד ברצף' : `${days} ימים ברצף`),
+    streakNote: 'לומדים היום, וממשיכים את הקביעות',
+    streakDoneNote: 'הלימוד של היום הושלם. נתראה מחר',
+    dedicateTitle: { men: 'הקדש את הלימוד', women: 'הקדישי את הלימוד' },
+    dedicateNote: 'לעילוי נשמת, לרפואה או להצלחה',
+    completeButton: 'סיימתי את הלימוד של היום',
+    completeOtherDayButton: 'סיימתי את הלימוד',
     completedButton: 'הושלם',
     encouragementMessages: (streak) => [
       encouragementBase.he[0],
@@ -315,16 +380,13 @@ const he: AppStrings = {
       encouragementBase.he[1],
     ],
     dedicationsLinkWithCount: (count) => `הלימוד מוקדש על ידי ${count} מקדישים`,
-    dedicationsLinkNone: 'הקדש/י את הלימוד',
-    aboutLink: 'אודות ומידע משפטי',
-    signOut: 'התנתק/י',
     credit: 'נבנה ע"י דניאל לחמיש',
-    shareMessage: (link) => `הצטרפו אליי ללימוד היומי! 📖\n${link}`,
+    shareMessage: (link) => `הצטרפו אליי ללימוד היומי!\n${link}`,
   },
   renewalReminder: {
     endingTomorrow: 'המנוי השנתי שלך מסתיים מחר!',
     endingInDays: (daysLeft) => `המנוי השנתי שלך מסתיים בעוד ${daysLeft} ימים.`,
-    renewNow: 'חדש/י עכשיו ›',
+    renewNow: 'חדש/י עכשיו',
   },
   trialBanner: {
     daysLeft: (days) => `תקופת הניסיון: נותרו ${days} ימים`,
@@ -340,7 +402,7 @@ const he: AppStrings = {
   },
   myDedications: {
     title: 'ההקדשות שלי',
-    newDedicationLink: '+ הקדשה חדשה',
+    newDedicationLink: 'להקדשה חדשה',
     emptyText: 'עדיין אין לך הקדשות.',
     published: 'פורסם',
     payNowButton: 'שלם/י עכשיו',
@@ -366,8 +428,9 @@ const he: AppStrings = {
     myDedicationsLink: 'ההקדשות שלי',
   },
   recentDedications: {
-    title: 'הקדשות ליום',
-    newDedicationLink: '+ הקדש/י',
+    title: 'הלימוד היום מוקדש',
+    otherDayTitle: 'הלימוד מוקדש',
+    newDedicationLink: 'להקדשה חדשה',
     emptyText: 'אין עדיין הקדשות ליום זה.',
     donorPrefix: (name) => `מאת: ${name}`,
   },
@@ -377,9 +440,52 @@ const he: AppStrings = {
       'ינואר', 'פברואר', 'מרץ', 'אפריל', 'מאי', 'יוני',
       'יולי', 'אוגוסט', 'ספטמבר', 'אוקטובר', 'נובמבר', 'דצמבר',
     ],
-    legendCompleted: 'הושלם',
-    legendMissed: 'הוחסר',
-    legendNoLesson: 'אין לימוד',
+    legendCompleted: 'למדתי',
+    legendMissed: 'אפשר להשלים',
+    legendToday: 'היום',
+    title: 'לוח הלימוד שלי',
+    subtitle: 'כל יום שלמדת נצבע בטורקיז',
+    daysThisMonth: 'ימים שלמדת החודש',
+    daysOtherMonth: 'ימים שלמדת בחודש זה',
+    streakLabel: 'ימים ברצף, עד היום',
+    catchUpNote: 'יום שפספסת? לוחצים עליו, ואפשר להשלים את הלימוד שלו.',
+    prevMonth: 'חודש קודם',
+    nextMonth: 'חודש הבא',
+  },
+  hebrewCalendar: {
+    months: [
+      'ניסן', 'אייר', 'סיוון', 'תמוז', 'אב', 'אלול', 'תשרי',
+      'חשוון', 'כסלו', 'טבת', 'שבט', 'אדר',
+    ],
+    adarI: 'אדר א׳',
+    adarII: 'אדר ב׳',
+    weekdays: ['יום ראשון', 'יום שני', 'יום שלישי', 'יום רביעי', 'יום חמישי', 'יום שישי', 'שבת'],
+    portions: [
+      'בראשית', 'נח', 'לך לך', 'וירא', 'חיי שרה', 'תולדות', 'ויצא',
+      'וישלח', 'וישב', 'מקץ', 'ויגש', 'ויחי', 'שמות', 'וארא',
+      'בא', 'בשלח', 'יתרו', 'משפטים', 'תרומה', 'תצוה', 'כי תשא',
+      'ויקהל', 'פקודי', 'ויקרא', 'צו', 'שמיני', 'תזריע', 'מצורע',
+      'אחרי מות', 'קדושים', 'אמור', 'בהר', 'בחוקותי', 'במדבר', 'נשא',
+      'בהעלותך', 'שלח', 'קרח', 'חוקת', 'בלק', 'פינחס', 'מטות',
+      'מסעי', 'דברים', 'ואתחנן', 'עקב', 'ראה', 'שופטים', 'כי תצא',
+      'כי תבוא', 'ניצבים', 'וילך', 'האזינו', 'וזאת הברכה',
+    ],
+    portion: (name) => `פרשת ${name}`,
+  },
+  nav: {
+    today: 'היום',
+    calendar: 'לוח שנה',
+    dedications: 'הקדשות',
+    account: 'החשבון',
+    back: 'חזרה',
+  },
+  account: {
+    title: 'החשבון שלי',
+    trackQuestion: 'באיזה מסלול ללמוד?',
+    myDedications: 'ההקדשות שלי',
+    share: 'שיתוף עם חברים',
+    about: 'אודות ומידע משפטי',
+    signOut: 'יציאה מהחשבון',
   },
   notificationSettings: {
     title: 'תזכורת יומית',
@@ -396,7 +502,7 @@ const he: AppStrings = {
     payButton: 'בצע תשלום',
     paymentNotCompleted: 'התשלום לא הושלם.',
     confirming: 'מוודא מול חברת הסליקה שהתשלום התקבל…',
-    success: 'התשלום התקבל בהצלחה! 🎉',
+    success: 'התשלום התקבל בהצלחה!',
     timeoutMessage: 'עדיין מעבדים את התשלום — זה יכול לקחת כמה דקות. אפשר לחזור למסך הראשי ולבדוק שוב בהמשך.',
     backToHome: 'חזרה למסך הראשי',
     trialToday: (chargeDate) => `לתשלום היום: ₪0 · החיוב הראשון ב-${chargeDate}`,
@@ -429,15 +535,15 @@ const he: AppStrings = {
     message: 'הוסיפו את "לימוד יומי" למסך הבית ותיכנסו בלחיצה אחת, כמו כל אפליקציה',
     installButton: 'התקנה',
     iosTitle: 'הוספה למסך הבית',
-    iosStep1: 'לוחצים על כפתור השיתוף ⬆️ בתחתית המסך',
-    iosStep2: 'בוחרים "הוספה למסך הבית" ➕',
+    iosStep1: 'לוחצים על כפתור השיתוף בתחתית המסך',
+    iosStep2: 'בוחרים "הוספה למסך הבית"',
     iosStep3: 'לוחצים "הוסף" בפינה העליונה',
     gotIt: 'הבנתי',
     inAppTitle: 'פתחו בדפדפן כדי להתקין',
     inAppMessage:
       'הקישור נפתח בתוך אפליקציה אחרת (כמו ווצאפ), ומשם אי אפשר להוסיף למסך הבית. לחצו על ⋯ בפינת המסך ובחרו "פתח בדפדפן", או העתיקו את הקישור והדביקו אותו בדפדפן.',
     copyLink: 'העתקת הקישור',
-    linkCopied: 'הקישור הועתק ✓',
+    linkCopied: 'הקישור הועתק',
     notNow: 'לא עכשיו',
   },
   approvalStatus: {
@@ -456,12 +562,14 @@ const en: AppStrings = {
     anonymous: 'Anonymous',
   },
   login: {
-    title: 'Log in',
     emailPlaceholder: 'Email',
     passwordPlaceholder: 'Password',
+    showPassword: 'Show password',
+    hidePassword: 'Hide password',
     missingFields: 'Please enter an email and password.',
-    submit: 'Log in',
-    noAccount: "Don't have an account? Sign up",
+    submit: "Log in to today's lesson",
+    noAccount: "Don't have an account?",
+    registerLink: 'Sign up',
   },
   chooseTrack: {
     firstTimeTitle: 'Which track would you like to learn?',
@@ -470,7 +578,9 @@ const en: AppStrings = {
     changeSubtitle: 'Choose the track the daily lesson is shown for.',
     men: 'Men',
     women: 'Women',
-    current: 'Current track',
+    menNote: "The men's track booklet",
+    womenNote: "The women's track booklet",
+    current: 'Your track now',
     saved: 'Track updated.',
   },
   register: {
@@ -487,7 +597,8 @@ const en: AppStrings = {
     languageEnglish: 'English',
     missingFields: 'Please fill in all fields.',
     submit: 'Sign up',
-    haveAccount: 'Already have an account? Log in',
+    haveAccount: 'Already have an account?',
+    loginLink: 'Log in',
     legalPrefix: 'By signing up you agree to the ',
     termsOfUse: 'Terms of use',
     legalAnd: ' and the ',
@@ -521,13 +632,25 @@ const en: AppStrings = {
     trialNote: "You won't be charged today. Cancel anytime during the trial — no charge.",
   },
   dailyLesson: {
-    prevDay: '‹ Prev',
-    nextDay: 'Next ›',
-    calendarLink: 'Calendar',
+    prevDay: 'Previous day',
+    nextDay: 'Next day',
     shareLink: 'Share',
-    trackLink: 'Track',
     noLessonForDate: 'No lesson exists for this date.',
-    completeButton: 'Mark complete',
+    todayTitle: "Today's lesson",
+    otherDayTitle: 'Daily lesson',
+    trackChip: { men: "Men's track", women: "Women's track" },
+    zoomButton: 'Enlarge',
+    downloadButton: 'Download',
+    zoomIn: 'Zoom in',
+    zoomOut: 'Zoom out',
+    closeViewer: 'Close',
+    streakTitle: (days) => (days === 1 ? '1 day in a row' : `${days} days in a row`),
+    streakNote: 'Learn today and keep it going',
+    streakDoneNote: "Today's lesson is done. See you tomorrow",
+    dedicateTitle: { men: 'Dedicate the lesson', women: 'Dedicate the lesson' },
+    dedicateNote: 'In memory, for healing or for success',
+    completeButton: "I finished today's lesson",
+    completeOtherDayButton: 'I finished the lesson',
     completedButton: 'Completed',
     encouragementMessages: (streak) => [
       encouragementBase.en[0],
@@ -535,16 +658,13 @@ const en: AppStrings = {
       encouragementBase.en[1],
     ],
     dedicationsLinkWithCount: (count) => `This lesson is dedicated by ${count} people`,
-    dedicationsLinkNone: 'Dedicate the lesson',
-    aboutLink: 'About and legal',
-    signOut: 'Sign out',
     credit: 'Built by Daniel Achmish',
-    shareMessage: (link) => `Join me for the daily lesson! 📖\n${link}`,
+    shareMessage: (link) => `Join me for the daily lesson!\n${link}`,
   },
   renewalReminder: {
     endingTomorrow: 'Your yearly subscription ends tomorrow!',
     endingInDays: (daysLeft) => `Your yearly subscription ends in ${daysLeft} days.`,
-    renewNow: 'Renew now ›',
+    renewNow: 'Renew now',
   },
   trialBanner: {
     daysLeft: (days) => `Free trial: ${days} days left`,
@@ -560,7 +680,7 @@ const en: AppStrings = {
   },
   myDedications: {
     title: 'My dedications',
-    newDedicationLink: '+ New dedication',
+    newDedicationLink: 'New dedication',
     emptyText: "You don't have any dedications yet.",
     published: 'Published',
     payNowButton: 'Pay now',
@@ -586,8 +706,9 @@ const en: AppStrings = {
     myDedicationsLink: 'My dedications',
   },
   recentDedications: {
-    title: 'Dedications for',
-    newDedicationLink: '+ Dedicate',
+    title: "Today's lesson is dedicated",
+    otherDayTitle: 'The lesson is dedicated',
+    newDedicationLink: 'New dedication',
     emptyText: 'No dedications for this day yet.',
     donorPrefix: (name) => `From: ${name}`,
   },
@@ -597,9 +718,52 @@ const en: AppStrings = {
       'January', 'February', 'March', 'April', 'May', 'June',
       'July', 'August', 'September', 'October', 'November', 'December',
     ],
-    legendCompleted: 'Completed',
-    legendMissed: 'Missed',
-    legendNoLesson: 'No lesson',
+    legendCompleted: 'Learned',
+    legendMissed: 'Can catch up',
+    legendToday: 'Today',
+    title: 'My learning calendar',
+    subtitle: 'Every day you learned turns turquoise',
+    daysThisMonth: 'days learned this month',
+    daysOtherMonth: 'days learned in this month',
+    streakLabel: 'days in a row, up to today',
+    catchUpNote: 'Missed a day? Tap it to catch up on its lesson.',
+    prevMonth: 'Previous month',
+    nextMonth: 'Next month',
+  },
+  hebrewCalendar: {
+    months: [
+      'Nisan', 'Iyar', 'Sivan', 'Tamuz', 'Av', 'Elul', 'Tishrei',
+      'Cheshvan', 'Kislev', 'Tevet', 'Shevat', 'Adar',
+    ],
+    adarI: 'Adar I',
+    adarII: 'Adar II',
+    weekdays: ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Shabbat'],
+    portions: [
+      'Bereshit', 'Noach', 'Lech Lecha', 'Vayera', 'Chayei Sarah', 'Toldot', 'Vayetzei',
+      'Vayishlach', 'Vayeshev', 'Miketz', 'Vayigash', 'Vayechi', 'Shemot', 'Vaera',
+      'Bo', 'Beshalach', 'Yitro', 'Mishpatim', 'Terumah', 'Tetzaveh', 'Ki Tisa',
+      'Vayakhel', 'Pekudei', 'Vayikra', 'Tzav', 'Shemini', 'Tazria', 'Metzora',
+      'Acharei Mot', 'Kedoshim', 'Emor', 'Behar', 'Bechukotai', 'Bamidbar', 'Naso',
+      'Behaalotecha', 'Shelach', 'Korach', 'Chukat', 'Balak', 'Pinchas', 'Matot',
+      'Masei', 'Devarim', 'Vaetchanan', 'Eikev', "Re'eh", 'Shoftim', 'Ki Teitzei',
+      'Ki Tavo', 'Nitzavim', 'Vayelech', "Ha'azinu", "V'Zot HaBracha",
+    ],
+    portion: (name) => `Parashat ${name}`,
+  },
+  nav: {
+    today: 'Today',
+    calendar: 'Calendar',
+    dedications: 'Dedications',
+    account: 'Account',
+    back: 'Back',
+  },
+  account: {
+    title: 'My account',
+    trackQuestion: 'Which track would you like to learn?',
+    myDedications: 'My dedications',
+    share: 'Share with friends',
+    about: 'About and legal',
+    signOut: 'Sign out',
   },
   notificationSettings: {
     title: 'Daily reminder',
@@ -616,7 +780,7 @@ const en: AppStrings = {
     payButton: 'Pay',
     paymentNotCompleted: 'The payment was not completed.',
     confirming: 'Confirming with the payment processor that the payment went through…',
-    success: 'Payment received! 🎉',
+    success: 'Payment received!',
     timeoutMessage:
       "The payment is still being processed — this can take a few minutes. You can go back to the main screen and check again later.",
     backToHome: 'Back to the main screen',
@@ -650,15 +814,15 @@ const en: AppStrings = {
     message: 'Add "Daily Learning" to your home screen and open it with one tap, like any app',
     installButton: 'Install',
     iosTitle: 'Add to Home Screen',
-    iosStep1: 'Tap the Share button ⬆️ at the bottom of the screen',
-    iosStep2: 'Choose "Add to Home Screen" ➕',
+    iosStep1: 'Tap the Share button at the bottom of the screen',
+    iosStep2: 'Choose "Add to Home Screen"',
     iosStep3: 'Tap "Add" in the top corner',
     gotIt: 'Got it',
     inAppTitle: 'Open in your browser to install',
     inAppMessage:
       'This link opened inside another app (like WhatsApp), which cannot add it to your home screen. Tap ⋯ in the corner and choose "Open in browser", or copy the link and paste it into your browser.',
     copyLink: 'Copy link',
-    linkCopied: 'Link copied ✓',
+    linkCopied: 'Link copied',
     notNow: 'Not now',
   },
   approvalStatus: {

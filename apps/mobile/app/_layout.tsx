@@ -1,15 +1,20 @@
+import { useFonts } from 'expo-font';
 import { router, Stack } from 'expo-router';
 import { useEffect, type ReactNode } from 'react';
-import { Platform, Pressable, StyleSheet, Text, View } from 'react-native';
+import { Platform, Pressable, StyleSheet, View } from 'react-native';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 
 import { AppAlertHost } from '../src/components/AppAlertHost';
+import { BottomNav } from '../src/components/BottomNav';
 import { DomainMovedNotice } from '../src/components/DomainMovedNotice';
+import { Icon } from '../src/components/Icon';
 import { InstallPrompt } from '../src/components/InstallPrompt';
 import { AuthProvider, useAuth } from '../src/hooks/useAuth';
+import { t } from '../src/i18n/strings';
 import { colors } from '../src/theme/colors';
+import { fontAssets } from '../src/theme/fonts';
 import { syncAppDirection } from '../src/utils/appDirection';
-import { isDeviceRTL, isRTL } from '../src/utils/rtl';
+import { getDeviceLanguage, isDeviceRTL, isRTL } from '../src/utils/rtl';
 
 /**
  * Keeps React Native's native layout direction in sync with the user's
@@ -28,7 +33,30 @@ function DirectionSync({ children }: { children: ReactNode }) {
   return <>{children}</>;
 }
 
+/**
+ * Our own back arrow in the stack header: react-navigation's rendered
+ * invisible on web, whatever tint color it was given.
+ */
+function BackButton() {
+  const { profile } = useAuth();
+  const language = profile?.language ?? getDeviceLanguage();
+  return (
+    <Pressable
+      role="button"
+      aria-label={t(language).nav.back}
+      onPress={() => router.back()}
+      style={styles.backButton}
+    >
+      <Icon name={isRTL(language) ? 'right' : 'left'} />
+    </Pressable>
+  );
+}
+
 export default function RootLayout() {
+  const [fontsLoaded, fontsError] = useFonts(fontAssets);
+  // The web shows fallback fonts meanwhile; native can't use a font before it's loaded.
+  if (Platform.OS !== 'web' && !fontsLoaded && !fontsError) return null;
+
   return (
     <SafeAreaProvider>
       <AuthProvider>
@@ -58,35 +86,28 @@ export default function RootLayout() {
                   headerTitle: '',
                   headerBackTitle: '',
                   headerBackButtonDisplayMode: 'minimal',
-                  headerTintColor: colors.teal600,
-                  headerStyle: { backgroundColor: colors.paper0 },
+                  headerStyle: { backgroundColor: colors.cream },
                   headerShadowVisible: false,
-                  // headerTintColor alone rendered invisible on web (arrow
-                  // came out the same color as its own background — a
-                  // react-navigation/web theming quirk, not something
-                  // reproducible to inspect further in this sandbox). A
-                  // custom headerLeft sidesteps it entirely: this Text's
-                  // color is set directly, with no theme/tint indirection
-                  // for a platform's header renderer to drop.
-                  headerLeft: ({ canGoBack }) =>
-                    canGoBack ? (
-                      <Pressable onPress={() => router.back()} hitSlop={12} style={styles.backButton}>
-                        <Text style={styles.backButtonText}>‹</Text>
-                      </Pressable>
-                    ) : null,
+                  headerLeft: ({ canGoBack }) => (canGoBack ? <BackButton /> : null),
+                  contentStyle: { backgroundColor: colors.cream },
                 }}
               >
                 {/* These are the app's entry/gate screens — reached via
                     router.replace (not pushed), so there's never actually a
                     previous screen to go back to, but without this they'd
                     still show an empty, pointless header bar above their
-                    own centered content. */}
+                    own centered content. The bottom nav's four screens are
+                    also without a header: the nav itself is the way out. */}
                 <Stack.Screen name="index" options={{ headerShown: false }} />
                 <Stack.Screen name="login" options={{ headerShown: false }} />
                 <Stack.Screen name="register" options={{ headerShown: false }} />
                 <Stack.Screen name="paywall" options={{ headerShown: false }} />
                 <Stack.Screen name="blocked" options={{ headerShown: false }} />
+                <Stack.Screen name="calendar" options={{ headerShown: false }} />
+                <Stack.Screen name="dedications/today" options={{ headerShown: false }} />
+                <Stack.Screen name="account" options={{ headerShown: false }} />
               </Stack>
+              <BottomNav />
             </View>
           </View>
           {/* Mounted once here so notify()/confirmAsync() (src/utils/alerts.ts)
@@ -106,26 +127,25 @@ export default function RootLayout() {
 const styles = StyleSheet.create({
   outer: {
     flex: 1,
-    backgroundColor: Platform.OS === 'web' ? colors.ink900 : colors.paper0,
+    backgroundColor: Platform.OS === 'web' ? colors.cream2 : colors.cream,
     alignItems: 'center',
   },
   frame: {
     flex: 1,
     width: '100%',
     maxWidth: Platform.OS === 'web' ? 480 : undefined,
-    backgroundColor: colors.paper0,
-    shadowColor: '#000',
-    shadowOffset: { width: 0, height: 0 },
-    shadowOpacity: Platform.OS === 'web' ? 0.25 : 0,
-    shadowRadius: 40,
+    backgroundColor: colors.cream,
+    boxShadow: Platform.OS === 'web' ? '0px 0px 40px rgba(19, 33, 71, 0.10)' : undefined,
   },
   backButton: {
-    paddingHorizontal: 8,
-    paddingVertical: 4,
-  },
-  backButtonText: {
-    color: colors.teal600,
-    fontSize: 28,
-    fontWeight: '700',
+    width: 44,
+    height: 44,
+    marginHorizontal: 10,
+    borderRadius: 22,
+    borderWidth: 1,
+    borderColor: colors.line,
+    backgroundColor: colors.white,
+    alignItems: 'center',
+    justifyContent: 'center',
   },
 });

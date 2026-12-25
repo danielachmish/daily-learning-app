@@ -1,21 +1,16 @@
 import { Link, Redirect } from 'expo-router';
 import { useState } from 'react';
-import {
-  ActivityIndicator,
-  Pressable,
-  StyleSheet,
-  Text,
-  TextInput,
-  View,
-} from 'react-native';
-import { SafeAreaView } from 'react-native-safe-area-context';
+import { Pressable, StyleSheet, Text, View } from 'react-native';
 
-import { GradientButton } from '../src/components/GradientButton';
+import { AuthHero } from '../src/components/AuthHero';
+import { Icon } from '../src/components/Icon';
 import { LogoLockup } from '../src/components/LogoLockup';
+import { Button, Field, Screen, Txt } from '../src/components/ui';
 import { useAuth } from '../src/hooks/useAuth';
 import { t } from '../src/i18n/strings';
 import { colors } from '../src/theme/colors';
-import { getDeviceLanguage, isRTL } from '../src/utils/rtl';
+import { fonts } from '../src/theme/fonts';
+import { getDeviceLanguage } from '../src/utils/rtl';
 
 export default function LoginScreen() {
   const { session, loading: authLoading, signIn } = useAuth();
@@ -33,7 +28,6 @@ export default function LoginScreen() {
   // locale (both direction and text content) instead of hardcoding
   // Hebrew/RTL.
   const language = getDeviceLanguage();
-  const rtl = isRTL(language);
   const s = t(language);
 
   async function handleSubmit() {
@@ -54,134 +48,61 @@ export default function LoginScreen() {
   }
 
   return (
-    <SafeAreaView style={styles.container} edges={['top', 'bottom']}>
-      <View style={styles.logoBlock}>
-        <LogoLockup />
+    <Screen top={false} bottom padded={false}>
+      <AuthHero />
+      <View style={styles.logo}>
+        <LogoLockup width={210} />
       </View>
-      <Text style={[styles.title, rtl && styles.textRTL]}>{s.login.title}</Text>
 
-      <TextInput
-        style={[styles.input, rtl && styles.textRTL]}
-        placeholder={s.login.emailPlaceholder}
-        value={email}
-        onChangeText={setEmail}
-        autoCapitalize="none"
-        keyboardType="email-address"
-        editable={!submitting}
-      />
-      <View style={styles.passwordRow}>
-        <TextInput
-          style={[styles.input, styles.passwordInput, rtl && styles.textRTL]}
+      <View style={styles.form}>
+        <Field
+          icon="mail"
+          placeholder={s.login.emailPlaceholder}
+          value={email}
+          onChangeText={setEmail}
+          autoCapitalize="none"
+          autoComplete="email"
+          keyboardType="email-address"
+          editable={!submitting}
+        />
+        <Field
+          icon="lock"
           placeholder={s.login.passwordPlaceholder}
           value={password}
           onChangeText={setPassword}
+          autoComplete="current-password"
           secureTextEntry={!showPassword}
           editable={!submitting}
+          trailing={
+            <Pressable
+              role="button"
+              aria-label={showPassword ? s.login.hidePassword : s.login.showPassword}
+              style={styles.eye}
+              onPress={() => setShowPassword((prev) => !prev)}
+            >
+              <Icon name={showPassword ? 'eyeOff' : 'eye'} color={colors.muted} />
+            </Pressable>
+          }
         />
-        <Pressable
-          style={[styles.eyeButton, rtl ? styles.eyeButtonRTL : styles.eyeButtonLTR]}
-          onPress={() => setShowPassword((prev) => !prev)}
-          hitSlop={8}
-        >
-          <Text style={styles.eyeButtonText}>{showPassword ? '🙈' : '👁️'}</Text>
-        </Pressable>
+
+        {error && <Txt variant="error">{error}</Txt>}
+
+        <Button label={s.login.submit} onPress={handleSubmit} loading={submitting} />
+
+        <Link href="/register" style={styles.link}>
+          <Txt variant="muted" center>
+            {s.login.noAccount} <Text style={styles.linkStrong}>{s.login.registerLink}</Text>
+          </Txt>
+        </Link>
       </View>
-
-      {error && <Text style={[styles.errorText, rtl && styles.textRTL]}>{error}</Text>}
-
-      <GradientButton style={styles.button} onPress={handleSubmit} disabled={submitting}>
-        {submitting ? (
-          <ActivityIndicator color={colors.onTeal} />
-        ) : (
-          <Text style={styles.buttonText}>{s.login.submit}</Text>
-        )}
-      </GradientButton>
-
-      <Link href="/register" style={styles.link}>
-        <Text style={styles.linkText}>{s.login.noAccount}</Text>
-      </Link>
-    </SafeAreaView>
+    </Screen>
   );
 }
 
 const styles = StyleSheet.create({
-  container: {
-    flex: 1,
-    backgroundColor: colors.paper0,
-    justifyContent: 'center',
-    padding: 24,
-    gap: 12,
-  },
-  logoBlock: {
-    alignItems: 'center',
-    marginBottom: 8,
-  },
-  title: {
-    fontSize: 24,
-    fontWeight: '800',
-    color: colors.ink900,
-    marginTop: 12,
-    marginBottom: 8,
-  },
-  input: {
-    borderWidth: 1,
-    borderColor: colors.line,
-    backgroundColor: colors.paper50,
-    borderRadius: 12,
-    paddingHorizontal: 16,
-    paddingVertical: 12,
-    fontSize: 16,
-    color: colors.ink900,
-  },
-  textRTL: {
-    writingDirection: 'rtl',
-    textAlign: 'right',
-  },
-  passwordRow: {
-    justifyContent: 'center',
-  },
-  passwordInput: {
-    paddingHorizontal: 48,
-  },
-  eyeButton: {
-    position: 'absolute',
-    top: 0,
-    bottom: 0,
-    justifyContent: 'center',
-    paddingHorizontal: 4,
-  },
-  eyeButtonLTR: {
-    right: 12,
-  },
-  eyeButtonRTL: {
-    left: 12,
-  },
-  eyeButtonText: {
-    fontSize: 18,
-  },
-  errorText: {
-    color: colors.danger,
-    fontSize: 14,
-    textAlign: 'right',
-  },
-  button: {
-    paddingVertical: 14,
-    borderRadius: 999,
-    alignItems: 'center',
-    marginTop: 8,
-  },
-  buttonText: {
-    color: colors.onTeal,
-    fontSize: 16,
-    fontWeight: '700',
-  },
-  link: {
-    marginTop: 16,
-    alignItems: 'center',
-  },
-  linkText: {
-    color: colors.teal600,
-    fontSize: 14,
-    textAlign: 'center',
-  },
+  logo: { marginTop: 24, marginBottom: 14 },
+  form: { paddingHorizontal: 24, paddingBottom: 24, gap: 12 },
+  eye: { width: 44, height: 44, marginEnd: -11, alignItems: 'center', justifyContent: 'center' },
+  link: { textAlign: 'center', paddingVertical: 10 },
+  linkStrong: { fontFamily: fonts.bold, color: colors.tealDark },
 });

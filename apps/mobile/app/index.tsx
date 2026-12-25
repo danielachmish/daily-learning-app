@@ -1,12 +1,9 @@
 import { Redirect, useLocalSearchParams } from 'expo-router';
-import { ActivityIndicator, Pressable, StyleSheet, Text } from 'react-native';
-import { SafeAreaView } from 'react-native-safe-area-context';
-
+import { Button, Screen, ScreenSkeleton, Txt } from '../src/components/ui';
 import { useAccess } from '../src/hooks/useAccess';
 import { useAuth } from '../src/hooks/useAuth';
 import { t } from '../src/i18n/strings';
 import { DailyLessonScreen } from '../src/screens/DailyLessonScreen';
-import { colors } from '../src/theme/colors';
 import { getDeviceLanguage } from '../src/utils/rtl';
 
 export default function HomeScreen() {
@@ -15,11 +12,7 @@ export default function HomeScreen() {
   const { date } = useLocalSearchParams<{ date?: string }>();
 
   if (loading) {
-    return (
-      <SafeAreaView style={styles.container} edges={['top', 'bottom']}>
-        <ActivityIndicator size="large" />
-      </SafeAreaView>
-    );
+    return <ScreenSkeleton />;
   }
 
   if (!session) {
@@ -31,21 +24,17 @@ export default function HomeScreen() {
     // locale, same as login.tsx.
     const s = t(getDeviceLanguage());
     return (
-      <SafeAreaView style={styles.container} edges={['top', 'bottom']}>
-        <Text style={styles.errorText}>{s.home.profileLoadError}</Text>
-        <Pressable style={styles.button} onPress={signOut}>
-          <Text style={styles.buttonText}>{s.blocked.signOut}</Text>
-        </Pressable>
-      </SafeAreaView>
+      <Screen bottom centered>
+        <Txt variant="error" center>
+          {s.home.profileLoadError}
+        </Txt>
+        <Button label={s.blocked.signOut} onPress={signOut} />
+      </Screen>
     );
   }
 
   if (accessStatus === 'loading') {
-    return (
-      <SafeAreaView style={styles.container} edges={['top', 'bottom']}>
-        <ActivityIndicator size="large" />
-      </SafeAreaView>
-    );
+    return <ScreenSkeleton />;
   }
 
   if (accessStatus === 'blocked') {
@@ -62,34 +51,5 @@ export default function HomeScreen() {
     return <Redirect href="/choose-track" />;
   }
 
-  return <DailyLessonScreen profile={profile} onSignOut={signOut} initialDate={date} />;
+  return <DailyLessonScreen profile={profile} initialDate={date} />;
 }
-
-const styles = StyleSheet.create({
-  container: {
-    flex: 1,
-    backgroundColor: colors.paper0,
-    alignItems: 'center',
-    justifyContent: 'center',
-    padding: 24,
-    gap: 8,
-  },
-  errorText: {
-    fontSize: 16,
-    color: colors.danger,
-    textAlign: 'center',
-    marginBottom: 16,
-  },
-  button: {
-    marginTop: 24,
-    backgroundColor: colors.teal400,
-    paddingVertical: 12,
-    paddingHorizontal: 24,
-    borderRadius: 999,
-  },
-  buttonText: {
-    color: colors.onTeal,
-    fontSize: 16,
-    fontWeight: '700',
-  },
-});

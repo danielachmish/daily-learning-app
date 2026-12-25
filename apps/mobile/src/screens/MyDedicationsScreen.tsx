@@ -1,28 +1,29 @@
 import type { Dedication, UserProfile } from '@daily-learning/shared';
-import { Link } from 'expo-router';
+import { useRouter } from 'expo-router';
 import { useEffect, useState } from 'react';
-import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
-import { SafeAreaView } from 'react-native-safe-area-context';
+import { StyleSheet, View } from 'react-native';
 
-import { GradientButton } from '../components/GradientButton';
+import { Button, Card, Chip, Screen, ScreenTitle, Skeleton, Txt } from '../components/ui';
 import { t } from '../i18n/strings';
 import { deleteDedication, fetchMyDedications } from '../services/dedications';
 import { startCheckout } from '../services/payments';
 import { colors } from '../theme/colors';
+import { fonts } from '../theme/fonts';
 import {
   getApprovalStatusLabels,
+  getDedicationTone,
   getDedicationTypeLabels,
   getPaymentStatusLabels,
 } from '../utils/dedicationLabels';
 import { confirmAsync, notify } from '../utils/alerts';
-import { isRTL } from '../utils/rtl';
+import { formatCivilDate } from '../utils/hebrewDate';
 
 interface Props {
   profile: UserProfile;
 }
 
 export function MyDedicationsScreen({ profile }: Props) {
-  const rtl = isRTL(profile.language);
+  const router = useRouter();
   const s = t(profile.language);
   const dedicationTypeLabels = getDedicationTypeLabels(profile.language);
   const paymentStatusLabels = getPaymentStatusLabels(profile.language);
@@ -77,205 +78,89 @@ export function MyDedicationsScreen({ profile }: Props) {
   }
 
   return (
-    <SafeAreaView style={styles.container} edges={['bottom']}>
-      <View style={styles.headerRow}>
-        <Text style={[styles.title, rtl && styles.textRTL]}>{s.myDedications.title}</Text>
-        <Link href="/dedications/new" style={styles.newLink}>
-          <Text style={styles.newLinkText}>{s.myDedications.newDedicationLink}</Text>
-        </Link>
-      </View>
+    <Screen top={false}>
+      <ScreenTitle title={s.myDedications.title} />
 
       {loading ? (
-        <View style={styles.centerFill}>
-          <ActivityIndicator size="large" />
-        </View>
+        <>
+          <Skeleton height={150} />
+          <Skeleton height={150} />
+        </>
       ) : error ? (
-        <View style={styles.centerFill}>
-          <Text style={styles.errorText}>{error}</Text>
-        </View>
+        <Card>
+          <Txt variant="error" center>
+            {error}
+          </Txt>
+        </Card>
       ) : dedications.length === 0 ? (
-        <View style={styles.centerFill}>
-          <Text style={[styles.emptyText, rtl && styles.textRTL]}>{s.myDedications.emptyText}</Text>
-        </View>
+        <Card style={styles.empty}>
+          <Txt variant="muted" center>
+            {s.myDedications.emptyText}
+          </Txt>
+        </Card>
       ) : (
-        <ScrollView contentContainerStyle={styles.list}>
-          {dedications.map((dedication) => {
-            const published = dedication.payment_status === 'paid' && dedication.approval_status === 'approved';
-            const pendingPayment = dedication.payment_status === 'pending';
-            const busy = busyId === dedication.id;
-            return (
-              <View key={dedication.id} style={styles.card}>
-                {/* Deliberately NOT RTL here even in a Hebrew layout: two LTR
-                    ISO dates joined by a dash, inside an RTL-direction text
-                    node, get visually reordered by the bidi algorithm (the
-                    same bug class that flips phone numbers in RTL UIs) even
-                    though the underlying string is correct. Dates read
-                    left-to-right regardless of interface language. */}
-                <Text style={styles.cardDate}>
+        dedications.map((dedication) => {
+          const published = dedication.payment_status === 'paid' && dedication.approval_status === 'approved';
+          const pendingPayment = dedication.payment_status === 'pending';
+          const busy = busyId === dedication.id;
+          return (
+            <Card key={dedication.id} style={styles.card}>
+              <View style={styles.cardHead}>
+                <Chip label={dedicationTypeLabels[dedication.type]} tone={getDedicationTone(dedication.type)} />
+                <Txt style={styles.secondary}>
                   {dedication.dedication_date === dedication.end_date
-                    ? dedication.dedication_date
-                    : `${dedication.dedication_date} – ${dedication.end_date}`}
-                </Text>
-                <Text style={[styles.cardType, rtl && styles.textRTL]}>
-                  {dedicationTypeLabels[dedication.type]}
-                </Text>
-                <Text style={[styles.cardText, rtl && styles.textRTL]}>{dedication.dedication_text}</Text>
-                <View style={styles.badgeRow}>
-                  <Text style={styles.badge}>{paymentStatusLabels[dedication.payment_status]}</Text>
-                  <Text style={styles.badge}>{approvalStatusLabels[dedication.approval_status]}</Text>
-                  {published && <Text style={[styles.badge, styles.badgePublished]}>{s.myDedications.published}</Text>}
-                </View>
-
-                {pendingPayment && (
-                  <View style={styles.cardActions}>
-                    <View style={styles.payButtonWrap}>
-                      <GradientButton
-                        style={styles.payButton}
-                        onPress={() => handlePay(dedication.id)}
-                        disabled={busy}
-                      >
-                        {busy ? (
-                          <ActivityIndicator color={colors.onTeal} size="small" />
-                        ) : (
-                          <Text style={styles.payButtonText}>{s.myDedications.payNowButton}</Text>
-                        )}
-                      </GradientButton>
-                    </View>
-                    <Pressable
-                      style={styles.deleteButton}
-                      onPress={() => handleDelete(dedication)}
-                      disabled={busy}
-                    >
-                      <Text style={styles.deleteButtonText}>{s.myDedications.deleteButton}</Text>
-                    </Pressable>
-                  </View>
-                )}
+                    ? formatCivilDate(dedication.dedication_date)
+                    : `${formatCivilDate(dedication.dedication_date)} – ${formatCivilDate(dedication.end_date)}`}
+                </Txt>
               </View>
-            );
-          })}
-        </ScrollView>
+              <Txt style={styles.cardText}>{dedication.dedication_text}</Txt>
+              <Txt style={[styles.secondary, published && styles.published]}>
+                {[
+                  paymentStatusLabels[dedication.payment_status],
+                  approvalStatusLabels[dedication.approval_status],
+                  ...(published ? [s.myDedications.published] : []),
+                ].join(' · ')}
+              </Txt>
+
+              {pendingPayment && (
+                <View style={styles.cardActions}>
+                  <Button
+                    compact
+                    style={styles.payButton}
+                    label={s.myDedications.payNowButton}
+                    onPress={() => handlePay(dedication.id)}
+                    loading={busy}
+                  />
+                  <Button
+                    compact
+                    variant="danger"
+                    label={s.myDedications.deleteButton}
+                    onPress={() => handleDelete(dedication)}
+                    disabled={busy}
+                  />
+                </View>
+              )}
+            </Card>
+          );
+        })
       )}
-    </SafeAreaView>
+
+      <Button
+        icon="plus"
+        label={s.myDedications.newDedicationLink}
+        onPress={() => router.push('/dedications/new')}
+      />
+    </Screen>
   );
 }
 
 const styles = StyleSheet.create({
-  container: {
-    flex: 1,
-    backgroundColor: colors.paper0,
-    padding: 16,
-  },
-  headerRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    marginBottom: 12,
-  },
-  title: {
-    fontSize: 19,
-    fontWeight: '800',
-    color: colors.ink900,
-  },
-  newLink: {
-    backgroundColor: colors.teal100,
-    borderRadius: 999,
-    paddingVertical: 8,
-    paddingHorizontal: 14,
-  },
-  newLinkText: {
-    color: colors.teal600,
-    fontSize: 13,
-    fontWeight: '700',
-  },
-  centerFill: {
-    flex: 1,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  errorText: {
-    color: colors.danger,
-    textAlign: 'center',
-  },
-  emptyText: {
-    color: colors.slate500,
-    fontSize: 15,
-    textAlign: 'center',
-  },
-  textRTL: {
-    writingDirection: 'rtl',
-    textAlign: 'right',
-  },
-  list: {
-    gap: 12,
-  },
-  card: {
-    borderWidth: 1,
-    borderColor: colors.line,
-    backgroundColor: colors.paper50,
-    borderRadius: 16,
-    padding: 12,
-    gap: 4,
-  },
-  cardDate: {
-    fontSize: 13,
-    color: colors.slate300,
-  },
-  cardType: {
-    fontSize: 15,
-    fontWeight: '700',
-    color: colors.ink900,
-  },
-  cardText: {
-    fontSize: 14,
-    color: colors.ink700,
-  },
-  badgeRow: {
-    flexDirection: 'row',
-    gap: 8,
-    marginTop: 6,
-  },
-  badge: {
-    fontSize: 11,
-    color: colors.slate500,
-    backgroundColor: colors.teal100,
-    paddingHorizontal: 8,
-    paddingVertical: 3,
-    borderRadius: 10,
-    overflow: 'hidden',
-  },
-  badgePublished: {
-    backgroundColor: colors.amber100,
-    color: colors.amber500,
-  },
-  cardActions: {
-    flexDirection: 'row',
-    gap: 8,
-    marginTop: 8,
-  },
-  payButtonWrap: {
-    flex: 1,
-  },
-  payButton: {
-    borderRadius: 999,
-    paddingVertical: 9,
-    alignItems: 'center',
-  },
-  payButtonText: {
-    color: colors.onTeal,
-    fontSize: 13,
-    fontWeight: '700',
-  },
-  deleteButton: {
-    borderWidth: 1.5,
-    borderColor: colors.danger,
-    borderRadius: 999,
-    paddingVertical: 9,
-    paddingHorizontal: 16,
-    alignItems: 'center',
-  },
-  deleteButtonText: {
-    color: colors.danger,
-    fontSize: 13,
-    fontWeight: '700',
-  },
+  empty: { paddingVertical: 40 },
+  card: { gap: 6 },
+  cardHead: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between', gap: 8 },
+  cardText: { fontFamily: fonts.medium, fontSize: 17, lineHeight: 26 },
+  secondary: { fontSize: 14, lineHeight: 22, color: colors.muted },
+  published: { fontFamily: fonts.bold, color: colors.tealDark },
+  cardActions: { flexDirection: 'row', gap: 10, marginTop: 8 },
+  payButton: { flex: 1 },
 });

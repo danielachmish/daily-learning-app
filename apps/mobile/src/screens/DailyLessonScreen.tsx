@@ -1,53 +1,50 @@
 import type { Lesson, LessonImage, UserProfile } from '@daily-learning/shared';
+import { LinearGradient } from 'expo-linear-gradient';
 import { useRouter } from 'expo-router';
-import { useEffect, useState } from 'react';
-import {
-  ActivityIndicator,
-  Linking,
-  Pressable,
-  ScrollView,
-  Share,
-  StyleSheet,
-  Text,
-  View,
-} from 'react-native';
-import { SafeAreaView } from 'react-native-safe-area-context';
+import { useEffect, useMemo, useState } from 'react';
+import { Linking, Pressable, StyleSheet, View } from 'react-native';
 
-import { GradientButton } from '../components/GradientButton';
+import { Icon } from '../components/Icon';
 import { LogoLockup } from '../components/LogoLockup';
+import { PageViewer } from '../components/PageViewer';
 import { RemoteImage } from '../components/RemoteImage';
 import { RenewalReminderBanner } from '../components/RenewalReminderBanner';
 import { TrialBanner } from '../components/TrialBanner';
+import { Button, Card, Chip, IconButton, Screen, Skeleton, Txt } from '../components/ui';
+import { useShareApp } from '../hooks/useShareApp';
 import { t } from '../i18n/strings';
-import { fetchShareMessageTemplate } from '../services/appSettings';
 import {
   completeLesson,
   fetchCompletionStatus,
+  fetchCurrentStreak,
   fetchLessonForDate,
   fetchLessonImages,
 } from '../services/lessons';
 import { fetchDedicationsCountForDate } from '../services/dedications';
 import { fetchActiveSubscription } from '../services/subscriptions';
 import { colors } from '../theme/colors';
+import { fonts } from '../theme/fonts';
 import { addDays, toDateOnlyString } from '../utils/date';
+import { downloadPages } from '../utils/downloadPages';
+import { formatCivilDate, formatHebrewDay, getWeeklyPortion } from '../utils/hebrewDate';
 import { isRTL } from '../utils/rtl';
+import { onTodayRequested } from '../utils/todayRequest';
 
 interface Props {
   profile: UserProfile;
-  onSignOut: () => void;
   /** Date to open initially, e.g. when arriving from the calendar screen. Defaults to today. */
   initialDate?: string;
 }
 
-const APP_SHARE_LINK = 'https://app.limudyomi.co.il';
-
-export function DailyLessonScreen({ profile, onSignOut, initialDate }: Props) {
+export function DailyLessonScreen({ profile, initialDate }: Props) {
   const router = useRouter();
   const [selectedDate, setSelectedDate] = useState(() => initialDate ?? toDateOnlyString(new Date()));
 
   useEffect(() => {
     if (initialDate) setSelectedDate(initialDate);
   }, [initialDate]);
+
+  useEffect(() => onTodayRequested(() => setSelectedDate(toDateOnlyString(new Date()))), []);
   const [lesson, setLesson] = useState<Lesson | null>(null);
   const [images, setImages] = useState<LessonImage[]>([]);
   const [loading, setLoading] = useState(true);
@@ -64,12 +61,24 @@ export function DailyLessonScreen({ profile, onSignOut, initialDate }: Props) {
   const rtl = isRTL(profile.language);
   const s = t(profile.language);
 
-  // Fetched ahead of time, not inside handleShare: on web, navigator.share
-  // only works straight from the tap, and an await before it loses that.
-  const [shareTemplate, setShareTemplate] = useState<string | null>(null);
+  const isToday = selectedDate === toDateOnlyString(new Date());
+  const portion = useMemo(() => getWeeklyPortion(selectedDate, profile.language), [selectedDate, profile.language]);
+  const handleShare = useShareApp(profile.language);
+
+  const [streak, setStreak] = useState<number | null>(null);
+  const [viewerOpen, setViewerOpen] = useState(false);
+  const [downloading, setDownloading] = useState(false);
+
+  // Loaded again after a lesson is completed, since that's what changes it.
   useEffect(() => {
-    fetchShareMessageTemplate().then(setShareTemplate);
-  }, []);
+    let isMounted = true;
+    fetchCurrentStreak(profile.id).then((value) => {
+      if (isMounted) setStreak(value);
+    });
+    return () => {
+      isMounted = false;
+    };
+  }, [profile.id, completed]);
 
   useEffect(() => {
     let isMounted = true;
@@ -154,13 +163,10 @@ export function DailyLessonScreen({ profile, onSignOut, initialDate }: Props) {
     };
   }, [selectedDate, profile.gender_track, profile.language, profile.id]);
 
-  async function handleShare() {
-    // The admin-edited text is Hebrew, so English users keep the built-in one.
-    const message =
-      shareTemplate && profile.language === 'he'
-        ? shareTemplate.split('{לינק}').join(APP_SHARE_LINK)
-        : s.dailyLesson.shareMessage(APP_SHARE_LINK);
-    await Share.share({ message });
+  async function handleDownload() {
+    setDownloading(true);
+    await downloadPages(images.map((image) => image.image_url), `limud-yomi-${selectedDate}`);
+    setDownloading(false);
   }
 
   async function handleComplete() {
@@ -184,45 +190,33 @@ export function DailyLessonScreen({ profile, onSignOut, initialDate }: Props) {
   }
 
   return (
-    <SafeAreaView style={styles.container} edges={['top', 'bottom']}>
-      <View style={styles.navRow}>
-        <Pressable
-          style={styles.navButton}
-          onPress={() => setSelectedDate((d) => addDays(d, -1))}
-        >
-          <Text style={styles.navButtonText}>{s.dailyLesson.prevDay}</Text>
-        </Pressable>
-        <View style={styles.dateColumn}>
-          <LogoLockup width={72} />
-          <Text style={styles.dateText}>{selectedDate}</Text>
-        </View>
-        <Pressable
-          style={styles.navButton}
-          onPress={() => setSelectedDate((d) => addDays(d, 1))}
-        >
-          <Text style={styles.navButtonText}>{s.dailyLesson.nextDay}</Text>
-        </Pressable>
+    <Screen>
+      <View style={styles.topBar}>
+        <LogoLockup width={69} />
+        <IconButton icon="share" label={s.dailyLesson.shareLink} onPress={handleShare} />
       </View>
 
-      <View style={styles.utilityRow}>
-        <Pressable style={styles.utilityLink} onPress={() => router.push('/calendar')}>
-          <Text style={styles.utilityLinkText}>{s.dailyLesson.calendarLink}</Text>
-        </Pressable>
-        <Pressable style={styles.utilityLink} onPress={handleShare}>
-          <Text style={styles.utilityLinkText}>{s.dailyLesson.shareLink}</Text>
-        </Pressable>
-        <Pressable style={styles.utilityLink} onPress={() => router.push('/choose-track')}>
-          <Text style={styles.utilityLinkText}>{s.dailyLesson.trackLink}</Text>
-        </Pressable>
-        {/* "תזכורות" link removed for now — Web Push delivery on web/PWA
-            turned out unreliable on some Android OEMs (e.g. Samsung's
-            aggressive battery restrictions can block delivery when Chrome
-            is fully closed). The feature (route, screen, webPush service,
-            send-reminder-pushes function) is left in place, just
-            unreachable from the UI, in case it's revisited later —
-            especially once there's a real native app, where
-            expo-notifications' local scheduler works natively without
-            this class of issue at all. */}
+      <View style={styles.dateBar}>
+        <IconButton
+          tinted
+          icon={rtl ? 'right' : 'left'}
+          label={s.dailyLesson.prevDay}
+          onPress={() => setSelectedDate((d) => addDays(d, -1))}
+        />
+        <View style={styles.dateText}>
+          <Txt variant="heading" center>
+            {formatHebrewDay(selectedDate, profile.language)}
+          </Txt>
+          <Txt center style={styles.civilDate}>
+            {[formatCivilDate(selectedDate), portion].filter(Boolean).join(' · ')}
+          </Txt>
+        </View>
+        <IconButton
+          tinted
+          icon={rtl ? 'left' : 'right'}
+          label={s.dailyLesson.nextDay}
+          onPress={() => setSelectedDate((d) => addDays(d, 1))}
+        />
       </View>
 
       {trial && (
@@ -230,245 +224,205 @@ export function DailyLessonScreen({ profile, onSignOut, initialDate }: Props) {
           endDate={trial.endDate}
           canceled={trial.canceled}
           onCanceled={() => setTrial({ ...trial, canceled: true })}
-          rtl={rtl}
           language={profile.language}
         />
       )}
 
       {renewalDaysLeft !== null && (
-        <RenewalReminderBanner daysLeft={renewalDaysLeft} rtl={rtl} language={profile.language} />
+        <RenewalReminderBanner daysLeft={renewalDaysLeft} language={profile.language} />
+      )}
+
+      {!!streak && (
+        <View style={styles.streak}>
+          <LinearGradient colors={[colors.sun1, colors.sun2]} style={styles.streakSun}>
+            <Icon name="sun" />
+          </LinearGradient>
+          <View style={styles.flex}>
+            <Txt style={styles.streakTitle}>{s.dailyLesson.streakTitle(streak)}</Txt>
+            <Txt style={styles.streakNote}>
+              {isToday && completed ? s.dailyLesson.streakDoneNote : s.dailyLesson.streakNote}
+            </Txt>
+          </View>
+        </View>
       )}
 
       {loading ? (
-        <View style={styles.centerFill}>
-          <ActivityIndicator size="large" />
-        </View>
+        <>
+          <Skeleton height={460} />
+          <Skeleton height={52} />
+        </>
       ) : error ? (
-        <View style={styles.centerFill}>
-          <Text style={styles.errorText}>{error}</Text>
-        </View>
+        <Card>
+          <Txt variant="error" center>
+            {error}
+          </Txt>
+        </Card>
       ) : !lesson ? (
-        <View style={styles.centerFill}>
-          <Text style={[styles.emptyText, rtl && styles.textRTL]}>
+        <Card style={styles.empty}>
+          <Icon name="book" color={colors.muted} />
+          <Txt variant="muted" center>
             {s.dailyLesson.noLessonForDate}
-          </Text>
-        </View>
+          </Txt>
+        </Card>
       ) : (
-        // The complete button and streak badge used to sit in a fixed
-        // section below the ScrollView (always visible, "floating"), and
-        // the streak badge had its own row above the scroll area — both
-        // ate into the small screen's already-limited space before the
-        // actual lesson content even appeared. Now everything after the
-        // title lives inside the scroll content, so the initial view is
-        // dedicated to the lesson pages, and the button/streak show up
-        // naturally once you scroll to the end.
-        <ScrollView contentContainerStyle={styles.lessonContent}>
-          {lesson.hebrew_date && (
-            <Text style={[styles.hebrewDate, styles.textInset, rtl && styles.textRTL]}>{lesson.hebrew_date}</Text>
-          )}
-          <Text style={[styles.title, styles.textInset, rtl && styles.textRTL]}>{lesson.title}</Text>
-
-          {images.map((image) => (
-            <RemoteImage key={image.id} uri={image.image_url} style={styles.lessonImage} />
-          ))}
-
-          <View style={[styles.completeSection, styles.textInset]}>
-            {encouragement && (
-              <Text style={[styles.encouragementText, rtl && styles.textRTL]}>{encouragement}</Text>
+        <>
+          <Card style={styles.lessonCard}>
+            <View style={styles.lessonHead}>
+              <Txt variant="heading">{isToday ? s.dailyLesson.todayTitle : s.dailyLesson.otherDayTitle}</Txt>
+              <Chip label={s.dailyLesson.trackChip[profile.gender_track]} />
+            </View>
+            {!!lesson.title && (
+              <Txt variant="small" style={styles.lessonTitle}>
+                {lesson.title}
+              </Txt>
             )}
-            <GradientButton
-              style={styles.completeButton}
-              colors={completed ? [colors.teal900, colors.teal900] : undefined}
-              onPress={handleComplete}
-              disabled={completed || completing}
-            >
-              {completing ? (
-                <ActivityIndicator color={colors.onTeal} />
-              ) : (
-                <Text style={styles.completeButtonText}>
-                  {completed ? s.dailyLesson.completedButton : s.dailyLesson.completeButton}
-                </Text>
-              )}
-            </GradientButton>
-          </View>
 
-          <Pressable onPress={() => Linking.openURL('https://danielachmish.com')}>
-            <Text style={styles.creditText}>{s.dailyLesson.credit}</Text>
-          </Pressable>
-        </ScrollView>
+            <View style={styles.pages}>
+              {images.map((image) => (
+                <RemoteImage key={image.id} uri={image.image_url} style={styles.lessonImage} />
+              ))}
+            </View>
+
+            {images.length > 0 && (
+              <View style={styles.lessonActions}>
+                <Button
+                  compact
+                  variant="ghost"
+                  icon="zoomIn"
+                  label={s.dailyLesson.zoomButton}
+                  onPress={() => setViewerOpen(true)}
+                  style={styles.flex}
+                />
+                <Button
+                  compact
+                  variant="ghost"
+                  icon="download"
+                  label={s.dailyLesson.downloadButton}
+                  loading={downloading}
+                  onPress={handleDownload}
+                  style={styles.flex}
+                />
+              </View>
+            )}
+          </Card>
+
+          {encouragement && (
+            <Txt variant="strong" center style={styles.encouragement}>
+              {encouragement}
+            </Txt>
+          )}
+          <Button
+            variant="teal"
+            icon="check"
+            label={
+              completed
+                ? s.dailyLesson.completedButton
+                : isToday
+                  ? s.dailyLesson.completeButton
+                  : s.dailyLesson.completeOtherDayButton
+            }
+            onPress={handleComplete}
+            disabled={completed}
+            loading={completing}
+          />
+        </>
       )}
 
       <Pressable
-        style={styles.dedicationsLink}
+        role="link"
+        style={styles.dedication}
         onPress={() => router.push({ pathname: '/dedications/today', params: { date: selectedDate } })}
       >
-        <Text style={[styles.dedicationsLinkText, rtl && styles.textRTL]}>
-          {dedicationsCount > 0
-            ? s.dailyLesson.dedicationsLinkWithCount(dedicationsCount)
-            : s.dailyLesson.dedicationsLinkNone}
-        </Text>
+        <View style={styles.dedicationIcon}>
+          <Icon name="candle" color={colors.sun2} />
+        </View>
+        <View style={styles.flex}>
+          <Txt style={styles.dedicationTitle}>{s.dailyLesson.dedicateTitle[profile.gender_track]}</Txt>
+          <Txt variant="small">
+            {dedicationsCount > 0
+              ? s.dailyLesson.dedicationsLinkWithCount(dedicationsCount)
+              : s.dailyLesson.dedicateNote}
+          </Txt>
+        </View>
+        <Icon name={rtl ? 'left' : 'right'} />
       </Pressable>
 
-      <View style={styles.footerRow}>
-        <Pressable onPress={() => router.push('/about')}>
-          <Text style={styles.signOutText}>{s.dailyLesson.aboutLink}</Text>
-        </Pressable>
-        <Pressable onPress={onSignOut}>
-          <Text style={styles.signOutText}>{s.dailyLesson.signOut}</Text>
-        </Pressable>
-      </View>
-    </SafeAreaView>
+      <Pressable style={styles.credit} onPress={() => Linking.openURL('https://danielachmish.com')}>
+        <Txt center style={styles.creditText}>
+          {s.dailyLesson.credit}
+        </Txt>
+      </Pressable>
+
+      {viewerOpen && (
+        <PageViewer
+          pages={images.map((image) => image.image_url)}
+          language={profile.language}
+          onClose={() => setViewerOpen(false)}
+        />
+      )}
+    </Screen>
   );
 }
 
 const styles = StyleSheet.create({
-  container: {
-    flex: 1,
-    backgroundColor: colors.paper0,
-  },
-  navRow: {
+  flex: { flex: 1 },
+  topBar: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
+  dateBar: {
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
-    paddingHorizontal: 16,
-    paddingVertical: 10,
-    borderBottomWidth: 1,
-    borderBottomColor: colors.line,
-  },
-  navButton: {
-    paddingVertical: 8,
-    paddingHorizontal: 12,
-  },
-  navButtonText: {
-    color: colors.slate500,
-    fontSize: 13,
-    fontWeight: '600',
-  },
-  dateColumn: {
-    alignItems: 'center',
-    gap: 2,
-  },
-  dateText: {
-    fontSize: 11,
-    color: colors.slate300,
-  },
-  utilityRow: {
-    flexDirection: 'row',
-    justifyContent: 'center',
-    gap: 10,
-    paddingVertical: 12,
-    borderBottomWidth: 1,
-    borderBottomColor: colors.line,
-  },
-  utilityLink: {
-    paddingVertical: 6,
-    paddingHorizontal: 12,
+    padding: 8,
+    marginTop: -6,
+    backgroundColor: colors.white,
     borderRadius: 999,
-    backgroundColor: colors.teal100,
+    borderWidth: 1,
+    borderColor: colors.line,
   },
-  utilityLinkText: {
-    color: colors.teal600,
-    fontSize: 12,
-    fontWeight: '600',
-  },
-  centerFill: {
-    flex: 1,
-    alignItems: 'center',
-    justifyContent: 'center',
-    padding: 24,
-  },
-  errorText: {
-    color: colors.danger,
-    fontSize: 15,
-    textAlign: 'center',
-  },
-  emptyText: {
-    color: colors.slate500,
-    fontSize: 16,
-    textAlign: 'center',
-  },
-  textRTL: {
-    writingDirection: 'rtl',
-    textAlign: 'right',
-  },
-  lessonContent: {
-    paddingVertical: 24,
-    gap: 16,
-  },
-  // Only the title/date get horizontal insets — the page images
-  // themselves bleed full-width, edge to edge, like reading an actual
-  // book page instead of a photo pinned inside a margin.
-  textInset: {
-    paddingHorizontal: 24,
-  },
-  hebrewDate: {
-    fontSize: 13,
-    color: colors.slate300,
-    textAlign: 'center',
-  },
-  title: {
-    fontSize: 21,
-    fontWeight: '800',
-    color: colors.ink900,
-    textAlign: 'center',
-    marginBottom: 8,
-  },
-  lessonImage: {
-    width: '100%',
-    backgroundColor: colors.teal100,
-  },
-  completeSection: {
-    paddingVertical: 16,
-    marginTop: 8,
-    borderTopWidth: 1,
-    borderTopColor: colors.line,
-    gap: 10,
-  },
-  encouragementText: {
-    textAlign: 'center',
-    color: colors.success,
-    fontSize: 14,
-    fontWeight: '600',
-  },
-  creditText: {
-    textAlign: 'center',
-    color: colors.slate300,
-    fontSize: 12,
-    marginTop: 4,
-    textDecorationLine: 'underline',
-  },
-  completeButton: {
-    paddingVertical: 16,
-    borderRadius: 999,
-    alignItems: 'center',
-  },
-  completeButtonText: {
-    color: colors.onTeal,
-    fontSize: 16,
-    fontWeight: '700',
-  },
-  dedicationsLink: {
-    alignItems: 'center',
-    paddingVertical: 10,
-    borderTopWidth: 1,
-    borderTopColor: colors.line,
-  },
-  dedicationsLinkText: {
-    color: colors.amber500,
-    fontSize: 14,
-    fontWeight: '600',
-  },
-  footerRow: {
+  dateText: { flex: 1 },
+  civilDate: { fontSize: 14, lineHeight: 20, color: colors.muted },
+  streak: {
     flexDirection: 'row',
-    justifyContent: 'center',
     alignItems: 'center',
-    gap: 20,
-    paddingVertical: 12,
-    borderTopWidth: 1,
-    borderTopColor: colors.line,
+    gap: 14,
+    paddingVertical: 16,
+    paddingHorizontal: 18,
+    borderRadius: 24,
+    backgroundColor: colors.ink,
   },
-  signOutText: {
-    color: colors.slate300,
-    fontSize: 12.5,
+  streakSun: { width: 48, height: 48, borderRadius: 24, alignItems: 'center', justifyContent: 'center' },
+  streakTitle: { fontFamily: fonts.heading, fontSize: 19, lineHeight: 27, color: colors.white },
+  streakNote: { fontSize: 15, lineHeight: 23, color: colors.white, opacity: 0.8 },
+  empty: { alignItems: 'center', gap: 10, paddingVertical: 48 },
+  lessonCard: { padding: 12 },
+  lessonHead: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    paddingHorizontal: 6,
+    paddingTop: 2,
   },
+  lessonTitle: { paddingHorizontal: 6 },
+  pages: { gap: 12, marginTop: 10 },
+  lessonImage: { borderRadius: 16, borderWidth: 1, borderColor: colors.line, overflow: 'hidden' },
+  lessonActions: { flexDirection: 'row', gap: 10, marginTop: 12 },
+  encouragement: { color: colors.tealDark },
+  dedication: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 14,
+    padding: 18,
+    borderRadius: 24,
+    backgroundColor: colors.sunSoft,
+  },
+  dedicationIcon: {
+    width: 46,
+    height: 46,
+    borderRadius: 23,
+    backgroundColor: colors.white,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  dedicationTitle: { fontFamily: fonts.heading, fontSize: 17, lineHeight: 25 },
+  credit: { minHeight: 44, justifyContent: 'center' },
+  creditText: { fontSize: 14, color: colors.muted, textDecorationLine: 'underline' },
 });

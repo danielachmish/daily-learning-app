@@ -5,7 +5,7 @@
   "start_url": "/",
   "display": "standalone",
   "orientation": "portrait",
-  "background_color": "#F7FCFD",
+  "background_color": "#FEFAF0",
   "theme_color": "#122048",
   "lang": "he",
   "dir": "rtl",

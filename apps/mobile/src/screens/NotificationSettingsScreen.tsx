@@ -1,15 +1,14 @@
 import type { UserProfile } from '@daily-learning/shared';
 import { useEffect, useState } from 'react';
-import { ActivityIndicator, Platform, Pressable, StyleSheet, Switch, Text, View } from 'react-native';
-import { SafeAreaView } from 'react-native-safe-area-context';
+import { Platform, StyleSheet, Switch, View } from 'react-native';
 
 import { TimeInput } from '../components/TimeInput';
+import { Button, Card, Screen, ScreenSkeleton, ScreenTitle, Txt } from '../components/ui';
 import { t } from '../i18n/strings';
 import { cancelReminderNotification, scheduleReminderNotification } from '../services/localNotifications';
 import { fetchNotificationSettings, saveNotificationSettings } from '../services/notifications';
 import { subscribeToWebPush, unsubscribeFromWebPush } from '../services/webPush';
 import { colors } from '../theme/colors';
-import { isRTL } from '../utils/rtl';
 
 interface Props {
   profile: UserProfile;
@@ -33,7 +32,6 @@ function formatTimeString(date: Date): string {
 }
 
 export function NotificationSettingsScreen({ profile }: Props) {
-  const rtl = isRTL(profile.language);
   const s = t(profile.language);
 
   const [enabled, setEnabled] = useState(false);
@@ -113,116 +111,51 @@ export function NotificationSettingsScreen({ profile }: Props) {
     }
   }
 
-  if (loading) {
-    return (
-      <SafeAreaView style={styles.centerFill} edges={['bottom']}>
-        <ActivityIndicator size="large" />
-      </SafeAreaView>
-    );
-  }
+  if (loading) return <ScreenSkeleton top={false} />;
 
   return (
-    <SafeAreaView style={styles.container} edges={['bottom']}>
-      <Text style={[styles.title, rtl && styles.textRTL]}>{s.notificationSettings.title}</Text>
+    <Screen top={false}>
+      <ScreenTitle title={s.notificationSettings.title} />
 
-      <View style={styles.row}>
-        <Text style={[styles.label, rtl && styles.textRTL]}>{s.notificationSettings.enableLabel}</Text>
-        <Switch
-          value={enabled}
-          onValueChange={(value) => {
-            setEnabled(value);
-            setSaved(false);
-          }}
-        />
-      </View>
-
-      {enabled && (
-        <View style={styles.timeSection}>
-          <Text style={[styles.label, rtl && styles.textRTL]}>{s.notificationSettings.timeLabel}</Text>
-          <TimeInput
-            value={reminderTime}
-            onChange={(date) => {
-              setReminderTime(date);
+      <Card style={styles.card}>
+        <View style={styles.row}>
+          <Txt>{s.notificationSettings.enableLabel}</Txt>
+          <Switch
+            value={enabled}
+            trackColor={{ true: colors.teal, false: colors.line }}
+            thumbColor={colors.white}
+            onValueChange={(value) => {
+              setEnabled(value);
               setSaved(false);
             }}
           />
         </View>
-      )}
 
-      {error && <Text style={styles.errorText}>{error}</Text>}
-      {saved && <Text style={styles.savedText}>{s.notificationSettings.savedText}</Text>}
-      {notice && <Text style={styles.noticeText}>{notice}</Text>}
-
-      <Pressable style={[styles.saveButton, saving && styles.saveButtonDisabled]} onPress={handleSave} disabled={saving}>
-        {saving ? (
-          <ActivityIndicator color={colors.onTeal} />
-        ) : (
-          <Text style={styles.saveButtonText}>{s.notificationSettings.saveButton}</Text>
+        {enabled && (
+          <View style={styles.row}>
+            <Txt>{s.notificationSettings.timeLabel}</Txt>
+            <TimeInput
+              value={reminderTime}
+              onChange={(date) => {
+                setReminderTime(date);
+                setSaved(false);
+              }}
+            />
+          </View>
         )}
-      </Pressable>
-    </SafeAreaView>
+      </Card>
+
+      {error && <Txt variant="error">{error}</Txt>}
+      {saved && <Txt style={styles.saved}>{s.notificationSettings.savedText}</Txt>}
+      {notice && <Txt variant="muted">{notice}</Txt>}
+
+      <Button label={s.notificationSettings.saveButton} onPress={handleSave} loading={saving} />
+    </Screen>
   );
 }
 
 const styles = StyleSheet.create({
-  container: {
-    flex: 1,
-    backgroundColor: colors.paper0,
-    padding: 24,
-    gap: 16,
-  },
-  centerFill: {
-    flex: 1,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  title: {
-    fontSize: 21,
-    fontWeight: '800',
-    color: colors.ink900,
-    marginBottom: 8,
-  },
-  row: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-  },
-  label: {
-    fontSize: 16,
-    color: colors.ink700,
-  },
-  textRTL: {
-    writingDirection: 'rtl',
-    textAlign: 'right',
-  },
-  timeSection: {
-    gap: 8,
-  },
-  errorText: {
-    color: colors.danger,
-    fontSize: 14,
-  },
-  savedText: {
-    color: colors.success,
-    fontSize: 14,
-  },
-  noticeText: {
-    color: colors.ink700,
-    fontSize: 13,
-  },
-  saveButton: {
-    backgroundColor: colors.teal400,
-    paddingVertical: 14,
-    borderRadius: 999,
-    alignItems: 'center',
-    marginTop: 8,
-  },
-  saveButtonDisabled: {
-    opacity: 0.6,
-  },
-  saveButtonText: {
-    color: colors.onTeal,
-    fontSize: 16,
-    fontWeight: '700',
-  },
+  card: { gap: 12 },
+  row: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', minHeight: 44 },
+  saved: { color: colors.tealDark },
 });
