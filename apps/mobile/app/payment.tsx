@@ -1,10 +1,7 @@
 import { router } from 'expo-router';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
-import { SafeAreaView } from 'react-native-safe-area-context';
-
+import { Button, Screen, Txt } from '../src/components/ui';
 import { useAuth } from '../src/hooks/useAuth';
 import { t } from '../src/i18n/strings';
-import { colors } from '../src/theme/colors';
 
 /**
  * Native fallback — the real payment flow (app/payment.web.tsx) embeds
@@ -19,51 +16,14 @@ export default function PaymentScreenNativeFallback() {
   const s = t(profile?.language ?? 'he');
 
   return (
-    <SafeAreaView style={styles.container} edges={['bottom']}>
-      <View style={styles.content}>
-        <Text style={styles.title}>{s.paymentNativeFallback.title}</Text>
-        <Text style={styles.body}>{s.paymentNativeFallback.body}</Text>
-        <Pressable style={styles.button} onPress={() => router.back()}>
-          <Text style={styles.buttonText}>{s.paymentNativeFallback.back}</Text>
-        </Pressable>
-      </View>
-    </SafeAreaView>
+    <Screen top={false} bottom centered>
+      <Txt variant="title" center>
+        {s.paymentNativeFallback.title}
+      </Txt>
+      <Txt variant="muted" center>
+        {s.paymentNativeFallback.body}
+      </Txt>
+      <Button label={s.paymentNativeFallback.back} onPress={() => router.back()} />
+    </Screen>
   );
 }
-
-const styles = StyleSheet.create({
-  container: {
-    flex: 1,
-    backgroundColor: colors.paper0,
-  },
-  content: {
-    flex: 1,
-    justifyContent: 'center',
-    padding: 24,
-    gap: 16,
-  },
-  title: {
-    fontSize: 20,
-    fontWeight: '800',
-    color: colors.ink900,
-    textAlign: 'center',
-  },
-  body: {
-    fontSize: 15,
-    color: colors.ink700,
-    textAlign: 'center',
-  },
-  button: {
-    marginTop: 8,
-    alignSelf: 'center',
-    backgroundColor: colors.teal400,
-    paddingVertical: 12,
-    paddingHorizontal: 28,
-    borderRadius: 999,
-  },
-  buttonText: {
-    color: colors.onTeal,
-    fontSize: 15,
-    fontWeight: '700',
-  },
-});

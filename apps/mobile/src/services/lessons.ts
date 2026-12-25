@@ -1,7 +1,7 @@
 import type { GenderTrack, Language, Lesson, LessonImage } from '@daily-learning/shared';
 
 import { supabase } from './supabase';
-import { getMonthRange } from '../utils/date';
+import { addDays, getMonthRange, toDateOnlyString } from '../utils/date';
 
 /**
  * Fetches the single published lesson for a date + gender_track + language,
@@ -114,6 +114,30 @@ export async function fetchCompletedDatesForMonth(
   }
 
   return { dates: new Set(data.map((row) => row.lesson_date as string)), error: null };
+}
+
+/**
+ * The user's running streak for display. The server only updates
+ * profiles.current_streak when a lesson is completed, so after a gap it still
+ * holds the old number — it counts here only if the last learned day is
+ * yesterday or later. Null if it couldn't be loaded.
+ */
+export async function fetchCurrentStreak(userId: string): Promise<number | null> {
+  const [profileResult, lastResult] = await Promise.all([
+    supabase.from('profiles').select('current_streak').eq('id', userId).single(),
+    supabase
+      .from('learning_progress')
+      .select('lesson_date')
+      .eq('user_id', userId)
+      .order('lesson_date', { ascending: false })
+      .limit(1)
+      .maybeSingle(),
+  ]);
+  if (profileResult.error || lastResult.error) return null;
+
+  const lastDate = lastResult.data?.lesson_date as string | undefined;
+  const yesterday = addDays(toDateOnlyString(new Date()), -1);
+  return lastDate && lastDate >= yesterday ? (profileResult.data.current_streak as number) : 0;
 }
 
 export type CompleteLessonStatus = 'completed' | 'already_completed';

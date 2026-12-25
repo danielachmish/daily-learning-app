@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
-import { ActivityIndicator, Image, StyleSheet, View, type ImageStyle, type StyleProp } from 'react-native';
+import { Image, StyleSheet, View, type ImageStyle, type StyleProp } from 'react-native';
 
-import { colors } from '../theme/colors';
+import { Skeleton } from './ui';
 
 interface Props {
   uri: string;
@@ -22,7 +22,7 @@ interface Props {
 // real aspect ratio is known, so the layout doesn't jump much once it is.
 const FALLBACK_ASPECT_RATIO = 0.7;
 
-/** Image with a spinner placeholder shown until the remote image finishes loading. */
+/** Image with a skeleton placeholder shown until the remote image finishes loading. */
 export function RemoteImage({ uri, style, resizeMode = 'cover', autoHeight = true }: Props) {
   const [loaded, setLoaded] = useState(false);
   const [aspectRatio, setAspectRatio] = useState<number | null>(null);
@@ -57,18 +57,12 @@ export function RemoteImage({ uri, style, resizeMode = 'cover', autoHeight = tru
         onLoadEnd={() => setLoaded(true)}
       />
       {!loaded && (
-        <View style={[StyleSheet.absoluteFill, styles.placeholder]}>
-          <ActivityIndicator />
-        </View>
+        <Skeleton height={0} style={styles.placeholder} />
       )}
     </View>
   );
 }
 
 const styles = StyleSheet.create({
-  placeholder: {
-    alignItems: 'center',
-    justifyContent: 'center',
-    backgroundColor: colors.teal100,
-  },
+  placeholder: { ...StyleSheet.absoluteFill, height: '100%', borderRadius: 0 },
 });

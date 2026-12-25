@@ -1,6 +1,6 @@
 import { Image, StyleSheet } from 'react-native';
 
-const ASPECT_RATIO = 2482 / 1376;
+const ASPECT_RATIO = 1241 / 688;
 
 interface Props {
   width?: number;
@@ -9,10 +9,8 @@ interface Props {
 /**
  * The org's real logo, used as-is (not recreated/split into pieces) per
  * explicit request — a single image, exactly matching the source file.
- * Source: assets/brand/logo-full.png (2482x1376, converted from the
- * org-provided CMYK JPEG to sRGB so it renders with correct colors —
- * CMYK JPEGs can render wrong/inverted otherwise). Matches the admin
- * panel's LogoLockup.
+ * Source: assets/brand/logo-full.png (1241x688, transparent), the official
+ * file supplied with the design.
  */
 export function LogoLockup({ width = 260 }: Props) {
   return (

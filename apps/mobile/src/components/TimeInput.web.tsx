@@ -31,11 +31,11 @@ export function TimeInput({ value, onChange }: Props) {
       }}
       style={{
         alignSelf: 'flex-start',
-        border: `1.5px solid ${colors.teal400}`,
+        border: `1.5px solid ${colors.line}`,
         borderRadius: 999,
         padding: '10px 20px',
         fontSize: 18,
-        color: colors.teal600,
+        color: colors.ink,
         fontWeight: 600,
         fontFamily: 'inherit',
         background: 'transparent',

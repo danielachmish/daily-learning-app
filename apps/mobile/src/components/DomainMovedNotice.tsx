@@ -1,8 +1,9 @@
 import { Linking, Platform, StyleSheet, Text, View } from 'react-native';
 
 import { colors } from '../theme/colors';
-import { GradientButton } from './GradientButton';
+import { fonts } from '../theme/fonts';
 import { LogoLockup } from './LogoLockup';
+import { Button, Txt } from './ui';
 
 /** Hostnames the app used to live on, before moving to the org's own domain. */
 const OLD_HOSTNAMES = ['halimudhayomi.co.il', 'www.halimudhayomi.co.il'];
@@ -30,20 +31,18 @@ export function DomainMovedNotice() {
     <View style={styles.overlay}>
       <View style={styles.card}>
         <LogoLockup width={200} />
-        <Text style={styles.title}>האפליקציה עברה לכתובת חדשה</Text>
-        <Text style={styles.body}>
+        <Txt variant="title" center>
+          האפליקציה עברה לכתובת חדשה
+        </Txt>
+        <Txt center>
           מעכשיו הלימוד היומי נמצא בכתובת:{'\n'}
           <Text style={styles.url}>app.limudyomi.co.il</Text>
-        </Text>
-        <Text style={styles.body}>
-          בכתובת החדשה יש להתחבר שוב עם אותו אימייל וסיסמה. כל הנתונים והמנוי נשמרו.
-        </Text>
-        <GradientButton style={styles.button} onPress={() => Linking.openURL(NEW_APP_URL)}>
-          <Text style={styles.buttonText}>מעבר לכתובת החדשה</Text>
-        </GradientButton>
-        <Text style={styles.hint}>
+        </Txt>
+        <Txt center>בכתובת החדשה יש להתחבר שוב עם אותו אימייל וסיסמה. כל הנתונים והמנוי נשמרו.</Txt>
+        <Button style={styles.button} label="מעבר לכתובת החדשה" onPress={() => Linking.openURL(NEW_APP_URL)} />
+        <Txt variant="small" center>
           אם הוספת את האפליקציה למסך הבית — כדאי להסיר את הקיצור הישן ולהוסיף מחדש מהכתובת החדשה.
-        </Text>
+        </Txt>
       </View>
     </View>
   );
@@ -57,54 +56,12 @@ const styles = StyleSheet.create({
     right: 0,
     bottom: 0,
     zIndex: 1000,
-    backgroundColor: colors.paper0,
+    backgroundColor: colors.cream,
     alignItems: 'center',
     justifyContent: 'center',
     padding: 24,
   },
-  card: {
-    width: '100%',
-    maxWidth: 420,
-    alignItems: 'center',
-    gap: 16,
-  },
-  title: {
-    fontSize: 24,
-    fontWeight: '800',
-    color: colors.ink900,
-    textAlign: 'center',
-    writingDirection: 'rtl',
-  },
-  body: {
-    fontSize: 17,
-    lineHeight: 26,
-    color: colors.ink700,
-    textAlign: 'center',
-    writingDirection: 'rtl',
-  },
-  url: {
-    fontWeight: '800',
-    color: colors.teal600,
-    writingDirection: 'ltr',
-  },
-  button: {
-    paddingVertical: 14,
-    paddingHorizontal: 32,
-    borderRadius: 999,
-    alignItems: 'center',
-    marginTop: 8,
-  },
-  buttonText: {
-    color: colors.onTeal,
-    fontSize: 18,
-    fontWeight: '800',
-  },
-  hint: {
-    fontSize: 14,
-    lineHeight: 21,
-    color: colors.ink700,
-    textAlign: 'center',
-    writingDirection: 'rtl',
-    opacity: 0.85,
-  },
+  card: { width: '100%', maxWidth: 420, alignItems: 'center', gap: 16 },
+  url: { fontFamily: fonts.bold, color: colors.tealDark },
+  button: { alignSelf: 'stretch' },
 });

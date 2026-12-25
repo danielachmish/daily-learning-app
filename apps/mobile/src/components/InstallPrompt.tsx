@@ -1,11 +1,11 @@
 import { usePathname } from 'expo-router';
 import { useEffect, useState } from 'react';
-import { Image, Modal, Platform, Pressable, StyleSheet, Text, View } from 'react-native';
+import { Image, Modal, Platform, Pressable, StyleSheet, View } from 'react-native';
 
 import { useAuth } from '../hooks/useAuth';
 import { t } from '../i18n/strings';
 import { colors } from '../theme/colors';
-import { GradientButton } from './GradientButton';
+import { Button, Txt } from './ui';
 
 /**
  * Web-only "add to home screen" sheet, shown once the user is logged in and
@@ -156,44 +156,49 @@ export function InstallPrompt() {
         {/* Inner Pressable swallows taps so tapping the sheet itself doesn't close it. */}
         <Pressable style={styles.sheet} onPress={() => {}}>
           <Image source={{ uri: '/pwa-192.png' }} style={styles.icon} />
-          <Text style={styles.title}>{title}</Text>
+          <Txt variant="heading" center>
+            {title}
+          </Txt>
 
-          {variant === 'native' && <Text style={styles.message}>{s.message}</Text>}
-          {variant === 'inApp' && <Text style={styles.message}>{s.inAppMessage}</Text>}
+          {variant !== 'ios' && (
+            <Txt variant="muted" center>
+              {variant === 'native' ? s.message : s.inAppMessage}
+            </Txt>
+          )}
           {variant === 'ios' && (
             <View style={styles.steps}>
               {[s.iosStep1, s.iosStep2, s.iosStep3].map((step, index) => (
                 <View key={step} style={styles.step}>
                   <View style={styles.stepNumber}>
-                    <Text style={styles.stepNumberText}>{index + 1}</Text>
+                    <Txt variant="strong" center>
+                      {index + 1}
+                    </Txt>
                   </View>
-                  <Text style={styles.stepText}>{step}</Text>
+                  <Txt style={styles.stepText}>{step}</Txt>
                 </View>
               ))}
             </View>
           )}
 
-          {/* GradientButton's own Pressable doesn't stretch — the wrapper does (see its comment). */}
-          <View style={styles.ctaWrap}>
-            <GradientButton
-              style={styles.cta}
-              onPress={variant === 'native' ? handleInstall : variant === 'inApp' ? handleCopy : close}
-            >
-              <Text style={styles.ctaText}>
-                {variant === 'native'
-                  ? s.installButton
-                  : variant === 'inApp'
-                    ? copied
-                      ? s.linkCopied
-                      : s.copyLink
-                    : s.gotIt}
-              </Text>
-            </GradientButton>
-          </View>
+          <Button
+            style={styles.cta}
+            onPress={variant === 'native' ? handleInstall : variant === 'inApp' ? handleCopy : close}
+            label={
+              variant === 'native'
+                ? s.installButton
+                : variant === 'inApp'
+                  ? copied
+                    ? s.linkCopied
+                    : s.copyLink
+                  : s.gotIt
+            }
+          />
 
           {variant !== 'ios' && (
-            <Pressable onPress={close} hitSlop={8}>
-              <Text style={styles.notNow}>{s.notNow}</Text>
+            <Pressable onPress={close} style={styles.notNow}>
+              <Txt variant="muted" center>
+                {s.notNow}
+              </Txt>
             </Pressable>
           )}
         </Pressable>
@@ -203,86 +208,31 @@ export function InstallPrompt() {
 }
 
 const styles = StyleSheet.create({
-  backdrop: {
-    flex: 1,
-    backgroundColor: 'rgba(38, 50, 74, 0.45)',
-    justifyContent: 'flex-end',
-    alignItems: 'center',
-  },
+  backdrop: { flex: 1, backgroundColor: colors.backdrop, justifyContent: 'flex-end', alignItems: 'center' },
   sheet: {
     width: '100%',
     maxWidth: 480, // matches the app frame on web (app/_layout.tsx)
-    backgroundColor: colors.paper50,
-    borderTopLeftRadius: 22,
-    borderTopRightRadius: 22,
+    backgroundColor: colors.white,
+    borderTopLeftRadius: 24,
+    borderTopRightRadius: 24,
     paddingHorizontal: 20,
     paddingTop: 20,
-    paddingBottom: 28,
+    paddingBottom: 24,
     alignItems: 'center',
     gap: 10,
   },
-  icon: {
-    width: 60,
-    height: 60,
-    borderRadius: 14,
-  },
-  title: {
-    fontSize: 17,
-    fontWeight: '800',
-    color: colors.ink900,
-    textAlign: 'center',
-  },
-  message: {
-    fontSize: 14,
-    lineHeight: 21,
-    color: colors.slate500,
-    textAlign: 'center',
-  },
-  steps: {
-    alignSelf: 'stretch',
-    gap: 10,
-    marginVertical: 4,
-  },
-  step: {
-    flexDirection: 'row', // flipped by the app's global RTL sync
-    alignItems: 'center',
-    gap: 10,
-  },
+  icon: { width: 60, height: 60, borderRadius: 14 },
+  steps: { alignSelf: 'stretch', gap: 10, marginVertical: 4 },
+  step: { flexDirection: 'row', alignItems: 'center', gap: 10 }, // flipped by the app's global RTL sync
   stepNumber: {
-    width: 24,
-    height: 24,
-    borderRadius: 12,
-    backgroundColor: colors.teal100,
+    width: 30,
+    height: 30,
+    borderRadius: 15,
+    backgroundColor: colors.tealSoft,
     alignItems: 'center',
     justifyContent: 'center',
   },
-  stepNumberText: {
-    fontSize: 12,
-    fontWeight: '700',
-    color: colors.ink900,
-  },
-  stepText: {
-    flex: 1,
-    fontSize: 14,
-    color: colors.ink900,
-  },
-  ctaWrap: {
-    alignSelf: 'stretch',
-    marginTop: 6,
-  },
-  cta: {
-    borderRadius: 999,
-    paddingVertical: 12,
-    alignItems: 'center',
-  },
-  ctaText: {
-    color: colors.onTeal,
-    fontSize: 15,
-    fontWeight: '700',
-  },
-  notNow: {
-    fontSize: 13,
-    color: colors.slate500,
-    marginTop: 4,
-  },
+  stepText: { flex: 1 },
+  cta: { alignSelf: 'stretch', marginTop: 6 },
+  notNow: { minHeight: 44, paddingHorizontal: 20, justifyContent: 'center' },
 });

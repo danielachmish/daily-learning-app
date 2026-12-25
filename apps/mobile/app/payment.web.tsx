@@ -1,9 +1,9 @@
 import { router, useLocalSearchParams } from 'expo-router';
 import { useEffect, useRef, useState } from 'react';
-import { ActivityIndicator, Pressable, StyleSheet, Text, View } from 'react-native';
-import { SafeAreaView } from 'react-native-safe-area-context';
+import { ActivityIndicator, Pressable, StyleSheet, View } from 'react-native';
 
-import { GradientButton } from '../src/components/GradientButton';
+import { Icon } from '../src/components/Icon';
+import { Button, Screen, Skeleton, Txt } from '../src/components/ui';
 import { useAuth } from '../src/hooks/useAuth';
 import { t } from '../src/i18n/strings';
 import { supabase } from '../src/services/supabase';
@@ -156,31 +156,33 @@ export default function PaymentScreenWeb() {
 
   if (!iframeUrl || !nedarimTransactionId || !paymentId) {
     return (
-      <SafeAreaView style={styles.container} edges={['bottom']}>
-        <Text style={styles.message}>{s.payment.missingDetails}</Text>
-      </SafeAreaView>
+      <Screen top={false} bottom centered>
+        <Txt center>{s.payment.missingDetails}</Txt>
+      </Screen>
     );
   }
 
+  const paying = phase === 'loading' || phase === 'ready' || phase === 'paying';
+
   return (
-    <SafeAreaView style={styles.container} edges={['bottom']}>
-      {(phase === 'loading' || phase === 'ready' || phase === 'paying') && (
+    <Screen top={false} bottom centered={!paying}>
+      {paying && (
         <>
           <View style={styles.header}>
-            <Text style={styles.headerText}>{s.payment.headerTitle}</Text>
-            <Pressable onPress={() => router.back()}>
-              <Text style={styles.cancelText}>{s.payment.cancel}</Text>
+            <Txt variant="title">{s.payment.headerTitle}</Txt>
+            <Pressable role="button" style={styles.cancel} onPress={() => router.back()}>
+              <Txt variant="muted">{s.payment.cancel}</Txt>
             </Pressable>
           </View>
 
-          {trialChargeDate && <Text style={styles.trialText}>{s.payment.trialToday(trialChargeDate)}</Text>}
+          {trialChargeDate && (
+            <Txt variant="strong" style={styles.trialText}>
+              {s.payment.trialToday(trialChargeDate)}
+            </Txt>
+          )}
 
-          <View style={styles.scrollArea}>
-            {phase === 'loading' && (
-              <View style={styles.centerFill}>
-                <ActivityIndicator size="large" color={colors.teal400} />
-              </View>
-            )}
+          <View>
+            {phase === 'loading' && <Skeleton height={420} />}
             {/* Raw <iframe> — valid on web via react-native-web's JSX passthrough.
                 Holds only the card number/expiry/CVV fields, per Nedarim's design. */}
             <iframe
@@ -189,133 +191,62 @@ export default function PaymentScreenWeb() {
               style={{ ...iframeStyle, height: iframeHeight, display: phase === 'loading' ? 'none' : 'block' }}
               onLoad={handleIframeLoad}
             />
-
-            {(phase === 'ready' || phase === 'paying') && (
-              <View style={styles.payButtonWrap}>
-                {errorMessage && <Text style={styles.errorText}>{errorMessage}</Text>}
-                <GradientButton style={styles.payButton} onPress={handlePayPress} disabled={phase === 'paying'}>
-                  {phase === 'paying' ? (
-                    <ActivityIndicator size="small" color={colors.onTeal} />
-                  ) : (
-                    <Text style={styles.payButtonText}>{trialChargeDate ? s.payment.trialButton : s.payment.payButton}</Text>
-                  )}
-                </GradientButton>
-              </View>
-            )}
           </View>
+
+          {errorMessage && (
+            <Txt variant="error" center>
+              {errorMessage}
+            </Txt>
+          )}
+          {phase !== 'loading' && (
+            <Button
+              label={trialChargeDate ? s.payment.trialButton : s.payment.payButton}
+              onPress={handlePayPress}
+              loading={phase === 'paying'}
+            />
+          )}
         </>
       )}
 
       {phase === 'confirming' && (
-        <View style={styles.centerFill}>
-          <ActivityIndicator size="large" color={colors.teal400} />
-          <Text style={styles.message}>{s.payment.confirming}</Text>
-        </View>
+        <>
+          <ActivityIndicator size="large" color={colors.tealDark} />
+          <Txt center>{s.payment.confirming}</Txt>
+        </>
       )}
 
       {phase === 'success' && (
-        <View style={styles.centerFill}>
-          <Text style={styles.successText}>{s.payment.success}</Text>
-        </View>
+        <>
+          <View style={styles.successIcon}>
+            <Icon name="check" size={32} />
+          </View>
+          <Txt variant="title" center>
+            {s.payment.success}
+          </Txt>
+        </>
       )}
 
       {phase === 'timeout' && (
-        <View style={styles.centerFill}>
-          <Text style={styles.message}>{s.payment.timeoutMessage}</Text>
-          <Pressable style={styles.manualCheckButton} onPress={() => router.replace('/')}>
-            <Text style={styles.manualCheckText}>{s.payment.backToHome}</Text>
-          </Pressable>
-        </View>
+        <>
+          <Txt center>{s.payment.timeoutMessage}</Txt>
+          <Button label={s.payment.backToHome} onPress={() => router.replace('/')} />
+        </>
       )}
-    </SafeAreaView>
+    </Screen>
   );
 }
 
 const styles = StyleSheet.create({
-  container: {
-    flex: 1,
-    backgroundColor: colors.paper0,
-  },
-  header: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    padding: 16,
-    borderBottomWidth: 1,
-    borderBottomColor: colors.line,
-  },
-  headerText: {
-    fontSize: 16,
-    fontWeight: '800',
-    color: colors.ink900,
-  },
-  cancelText: {
-    fontSize: 14,
-    color: colors.slate500,
-  },
-  scrollArea: {
-    flex: 1,
-    padding: 16,
-  },
-  payButtonWrap: {
-    marginTop: 16,
-    alignItems: 'center',
-    gap: 8,
-  },
-  payButton: {
-    paddingVertical: 14,
-    paddingHorizontal: 40,
-    borderRadius: 999,
-    minWidth: 200,
-    alignItems: 'center',
-  },
-  payButtonText: {
-    color: colors.onTeal,
-    fontSize: 16,
-    fontWeight: '800',
-  },
-  centerFill: {
-    flex: 1,
+  header: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
+  cancel: { minHeight: 44, minWidth: 44, alignItems: 'center', justifyContent: 'center' },
+  trialText: { color: colors.tealDark },
+  successIcon: {
+    width: 72,
+    height: 72,
+    borderRadius: 36,
+    alignSelf: 'center',
     alignItems: 'center',
     justifyContent: 'center',
-    padding: 24,
-    gap: 16,
-  },
-  message: {
-    fontSize: 15,
-    color: colors.ink700,
-    textAlign: 'center',
-  },
-  trialText: {
-    fontSize: 14,
-    fontWeight: '700',
-    color: colors.success,
-    textAlign: 'center',
-    paddingVertical: 8,
-  },
-  successText: {
-    fontSize: 20,
-    fontWeight: '800',
-    color: colors.success,
-    textAlign: 'center',
-  },
-  errorText: {
-    fontSize: 15,
-    fontWeight: '700',
-    color: colors.danger,
-    textAlign: 'center',
-  },
-  manualCheckButton: {
-    margin: 16,
-    alignSelf: 'center',
-    backgroundColor: colors.teal400,
-    paddingVertical: 12,
-    paddingHorizontal: 24,
-    borderRadius: 999,
-  },
-  manualCheckText: {
-    color: colors.onTeal,
-    fontSize: 14,
-    fontWeight: '700',
+    backgroundColor: colors.teal,
   },
 });

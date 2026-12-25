@@ -1,22 +1,15 @@
 import type { GenderTrack, Language } from '@daily-learning/shared';
 import { Link, Redirect } from 'expo-router';
 import { useState } from 'react';
-import {
-  ActivityIndicator,
-  Linking,
-  Pressable,
-  StyleSheet,
-  Text,
-  TextInput,
-  View,
-} from 'react-native';
-import { SafeAreaView } from 'react-native-safe-area-context';
+import { Linking, StyleSheet, Text, View } from 'react-native';
 
-import { GradientButton } from '../src/components/GradientButton';
+import { AuthHero } from '../src/components/AuthHero';
 import { LogoLockup } from '../src/components/LogoLockup';
+import { Button, Choice, Field, Screen, Txt } from '../src/components/ui';
 import { useAuth } from '../src/hooks/useAuth';
 import { t } from '../src/i18n/strings';
 import { colors } from '../src/theme/colors';
+import { fonts } from '../src/theme/fonts';
 import { PRIVACY_POLICY_URL, TERMS_URL } from '../src/constants/legalUrls';
 import { isRTL } from '../src/utils/rtl';
 
@@ -59,221 +52,128 @@ export default function RegisterScreen() {
   }
 
   return (
-    <SafeAreaView style={styles.container} edges={['top', 'bottom']}>
-      <View style={styles.logoBlock}>
-        <LogoLockup width={180} />
-      </View>
-      <Text style={[styles.title, rtl && styles.textRTL]}>{s.register.title}</Text>
-
-      <TextInput
-        style={[styles.input, rtl && styles.textRTL]}
-        placeholder={s.register.fullNamePlaceholder}
-        value={fullName}
-        onChangeText={setFullName}
-        editable={!submitting}
-      />
-      <TextInput
-        style={[styles.input, rtl && styles.textRTL]}
-        placeholder={s.register.phonePlaceholder}
-        value={phone}
-        onChangeText={setPhone}
-        keyboardType="phone-pad"
-        editable={!submitting}
-      />
-      <TextInput
-        style={[styles.input, rtl && styles.textRTL]}
-        placeholder={s.register.emailPlaceholder}
-        value={email}
-        onChangeText={setEmail}
-        autoCapitalize="none"
-        keyboardType="email-address"
-        editable={!submitting}
-      />
-      <TextInput
-        style={[styles.input, rtl && styles.textRTL]}
-        placeholder={s.register.passwordPlaceholder}
-        value={password}
-        onChangeText={setPassword}
-        secureTextEntry
-        editable={!submitting}
-      />
-
-      <Text style={[styles.label, rtl && styles.textRTL]}>{s.register.trackLabel}</Text>
-      <View style={styles.segmentRow}>
-        <SegmentButton
-          label={s.register.trackMen}
-          selected={genderTrack === 'men'}
-          onPress={() => setGenderTrack('men')}
-          disabled={submitting}
-        />
-        <SegmentButton
-          label={s.register.trackWomen}
-          selected={genderTrack === 'women'}
-          onPress={() => setGenderTrack('women')}
-          disabled={submitting}
-        />
+    <Screen top={false} bottom padded={false}>
+      <AuthHero height={210} />
+      <View style={styles.logo}>
+        <LogoLockup width={150} />
       </View>
 
-      <Text style={[styles.label, rtl && styles.textRTL]}>{s.register.languageLabel}</Text>
-      <View style={styles.segmentRow}>
-        <SegmentButton
-          label={s.register.languageHebrew}
-          selected={language === 'he'}
-          onPress={() => setLanguage('he')}
-          disabled={submitting}
+      <View style={styles.form}>
+        <Txt rtl={rtl} variant="title">
+          {s.register.title}
+        </Txt>
+        <Field
+          rtl={rtl}
+          icon="user"
+          placeholder={s.register.fullNamePlaceholder}
+          value={fullName}
+          onChangeText={setFullName}
+          editable={!submitting}
         />
-        <SegmentButton
-          label={s.register.languageEnglish}
-          selected={language === 'en'}
-          onPress={() => setLanguage('en')}
-          disabled={submitting}
+        <Field
+          rtl={rtl}
+          icon="phone"
+          placeholder={s.register.phonePlaceholder}
+          value={phone}
+          onChangeText={setPhone}
+          keyboardType="phone-pad"
+          editable={!submitting}
         />
-      </View>
+        <Field
+          rtl={rtl}
+          icon="mail"
+          placeholder={s.register.emailPlaceholder}
+          value={email}
+          onChangeText={setEmail}
+          autoCapitalize="none"
+          keyboardType="email-address"
+          editable={!submitting}
+        />
+        <Field
+          rtl={rtl}
+          icon="lock"
+          placeholder={s.register.passwordPlaceholder}
+          value={password}
+          onChangeText={setPassword}
+          secureTextEntry
+          editable={!submitting}
+        />
 
-      {error && <Text style={styles.errorText}>{error}</Text>}
+        <Txt rtl={rtl} variant="muted">
+          {s.register.trackLabel}
+        </Txt>
+        <View role="radiogroup" style={styles.choices}>
+          <Choice
+            style={styles.choice}
+            label={s.register.trackMen}
+            selected={genderTrack === 'men'}
+            onPress={() => setGenderTrack('men')}
+            disabled={submitting}
+          />
+          <Choice
+            style={styles.choice}
+            label={s.register.trackWomen}
+            selected={genderTrack === 'women'}
+            onPress={() => setGenderTrack('women')}
+            disabled={submitting}
+          />
+        </View>
 
-      <GradientButton style={styles.button} onPress={handleSubmit} disabled={submitting}>
-        {submitting ? (
-          <ActivityIndicator color={colors.onTeal} />
-        ) : (
-          <Text style={styles.buttonText}>{s.register.submit}</Text>
+        <Txt rtl={rtl} variant="muted">
+          {s.register.languageLabel}
+        </Txt>
+        <View role="radiogroup" style={styles.choices}>
+          <Choice
+            style={styles.choice}
+            label={s.register.languageHebrew}
+            selected={language === 'he'}
+            onPress={() => setLanguage('he')}
+            disabled={submitting}
+          />
+          <Choice
+            style={styles.choice}
+            label={s.register.languageEnglish}
+            selected={language === 'en'}
+            onPress={() => setLanguage('en')}
+            disabled={submitting}
+          />
+        </View>
+
+        {error && (
+          <Txt rtl={rtl} variant="error">
+            {error}
+          </Txt>
         )}
-      </GradientButton>
 
-      <Link href="/login" style={styles.link}>
-        <Text style={styles.linkText}>{s.register.haveAccount}</Text>
-      </Link>
+        <Button style={styles.submit} label={s.register.submit} onPress={handleSubmit} loading={submitting} />
 
-      <Text style={[styles.legalText, rtl && styles.textRTL]}>
-        {s.register.legalPrefix}
-        <Text style={styles.legalLink} onPress={() => Linking.openURL(TERMS_URL)}>
-          {s.register.termsOfUse}
-        </Text>
-        {s.register.legalAnd}
-        <Text style={styles.legalLink} onPress={() => Linking.openURL(PRIVACY_POLICY_URL)}>
-          {s.register.privacyPolicy}
-        </Text>
-      </Text>
-    </SafeAreaView>
-  );
-}
+        <Link href="/login" style={styles.link}>
+          <Txt rtl={rtl} variant="muted" center>
+            {s.register.haveAccount} <Text style={styles.linkStrong}>{s.register.loginLink}</Text>
+          </Txt>
+        </Link>
 
-function SegmentButton({
-  label,
-  selected,
-  onPress,
-  disabled,
-}: {
-  label: string;
-  selected: boolean;
-  onPress: () => void;
-  disabled: boolean;
-}) {
-  return (
-    <Pressable
-      style={[styles.segment, selected && styles.segmentSelected]}
-      onPress={onPress}
-      disabled={disabled}
-    >
-      <Text style={[styles.segmentText, selected && styles.segmentTextSelected]}>{label}</Text>
-    </Pressable>
+        <Txt rtl={rtl} variant="small" center>
+          {s.register.legalPrefix}
+          <Text style={styles.linkStrong} onPress={() => Linking.openURL(TERMS_URL)}>
+            {s.register.termsOfUse}
+          </Text>
+          {s.register.legalAnd}
+          <Text style={styles.linkStrong} onPress={() => Linking.openURL(PRIVACY_POLICY_URL)}>
+            {s.register.privacyPolicy}
+          </Text>
+        </Txt>
+      </View>
+    </Screen>
   );
 }
 
 const styles = StyleSheet.create({
-  container: {
-    flex: 1,
-    backgroundColor: colors.paper0,
-    justifyContent: 'center',
-    padding: 24,
-    gap: 10,
-  },
-  logoBlock: {
-    alignItems: 'center',
-    marginBottom: 4,
-  },
-  title: {
-    fontSize: 24,
-    fontWeight: '800',
-    color: colors.ink900,
-    marginTop: 8,
-    marginBottom: 8,
-  },
-  label: {
-    fontSize: 14,
-    color: colors.slate500,
-    marginTop: 4,
-  },
-  input: {
-    borderWidth: 1,
-    borderColor: colors.line,
-    backgroundColor: colors.paper50,
-    borderRadius: 12,
-    paddingHorizontal: 16,
-    paddingVertical: 12,
-    fontSize: 16,
-    color: colors.ink900,
-  },
-  textRTL: {
-    writingDirection: 'rtl',
-    textAlign: 'right',
-  },
-  segmentRow: {
-    flexDirection: 'row',
-    gap: 8,
-  },
-  segment: {
-    flex: 1,
-    borderWidth: 1.5,
-    borderColor: colors.teal400,
-    borderRadius: 999,
-    paddingVertical: 10,
-    alignItems: 'center',
-  },
-  segmentSelected: {
-    backgroundColor: colors.teal400,
-  },
-  segmentText: {
-    color: colors.teal600,
-    fontSize: 14,
-    fontWeight: '600',
-  },
-  segmentTextSelected: {
-    color: colors.onTeal,
-  },
-  errorText: {
-    color: colors.danger,
-    fontSize: 14,
-    textAlign: 'right',
-  },
-  button: {
-    paddingVertical: 14,
-    borderRadius: 999,
-    alignItems: 'center',
-    marginTop: 8,
-  },
-  buttonText: {
-    color: colors.onTeal,
-    fontSize: 16,
-    fontWeight: '700',
-  },
-  link: {
-    marginTop: 16,
-    alignItems: 'center',
-  },
-  linkText: {
-    color: colors.teal600,
-    fontSize: 14,
-    textAlign: 'center',
-  },
-  legalText: {
-    marginTop: 20,
-    fontSize: 12,
-    color: colors.slate300,
-    textAlign: 'center',
-  },
-  legalLink: {
-    color: colors.teal600,
-    fontWeight: '600',
-  },
+  logo: { marginTop: 20 },
+  form: { paddingHorizontal: 24, paddingTop: 8, paddingBottom: 24, gap: 12 },
+  choices: { flexDirection: 'row', gap: 10 },
+  choice: { flex: 1 },
+  submit: { marginTop: 8 },
+  link: { textAlign: 'center', paddingVertical: 10 },
+  linkStrong: { fontFamily: fonts.bold, color: colors.tealDark },
 });

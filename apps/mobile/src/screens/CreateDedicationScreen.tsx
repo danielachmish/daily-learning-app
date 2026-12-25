@@ -1,24 +1,17 @@
 import type { DedicationDurationOption, DedicationType, UserProfile } from '@daily-learning/shared';
 import { useRouter } from 'expo-router';
 import { useEffect, useState } from 'react';
-import {
-  ActivityIndicator,
-  Pressable,
-  ScrollView,
-  StyleSheet,
-  Text,
-  TextInput,
-  View,
-} from 'react-native';
-import { SafeAreaView } from 'react-native-safe-area-context';
+import { StyleSheet, View } from 'react-native';
 
-import { GradientButton } from '../components/GradientButton';
+import { Icon } from '../components/Icon';
+import { Button, Choice, Field, IconButton, Screen, ScreenTitle, Txt } from '../components/ui';
 import { t } from '../i18n/strings';
 import { createDedication, fetchDurationOptions } from '../services/dedications';
 import { startCheckout } from '../services/payments';
 import { colors } from '../theme/colors';
 import { addDays, toDateOnlyString } from '../utils/date';
 import { getDedicationTypeLabels } from '../utils/dedicationLabels';
+import { formatCivilDate, formatHebrewDay } from '../utils/hebrewDate';
 import { isRTL } from '../utils/rtl';
 
 interface Props {
@@ -106,240 +99,150 @@ export function CreateDedicationScreen({ profile }: Props) {
 
   if (createdDedicationId) {
     return (
-      <SafeAreaView style={styles.centerFill} edges={['bottom']}>
-        <Text style={[styles.successText, rtl && styles.textRTL]}>{s.createDedication.savedMessage}</Text>
-
-        {checkoutError && <Text style={styles.errorText}>{checkoutError}</Text>}
-
-        <GradientButton style={styles.submitButton} onPress={handlePayNow} disabled={checkingOut}>
-          {checkingOut ? (
-            <ActivityIndicator color={colors.onTeal} />
-          ) : (
-            <Text style={styles.submitButtonText}>{s.createDedication.payNowButton}</Text>
-          )}
-        </GradientButton>
-
-        <Pressable style={styles.linkButton} onPress={() => router.push('/dedications/my')}>
-          <Text style={styles.linkButtonText}>{s.createDedication.myDedicationsLink}</Text>
-        </Pressable>
-      </SafeAreaView>
+      <Screen top={false} centered>
+        <View style={styles.successIcon}>
+          <Icon name="check" size={32} />
+        </View>
+        <Txt variant="heading" center>
+          {s.createDedication.savedMessage}
+        </Txt>
+        {checkoutError && (
+          <Txt variant="error" center>
+            {checkoutError}
+          </Txt>
+        )}
+        <Button label={s.createDedication.payNowButton} onPress={handlePayNow} loading={checkingOut} />
+        <Button
+          variant="ghost"
+          label={s.createDedication.myDedicationsLink}
+          onPress={() => router.push('/dedications/my')}
+        />
+      </Screen>
     );
   }
 
   return (
-    <SafeAreaView style={styles.flexFill} edges={['bottom']}>
-      <ScrollView contentContainerStyle={styles.container}>
-        <Text style={[styles.title, rtl && styles.textRTL]}>{s.createDedication.title}</Text>
+    <Screen top={false}>
+      <ScreenTitle title={s.createDedication.title} />
 
-      <Text style={[styles.label, rtl && styles.textRTL]}>{s.createDedication.dateLabel}</Text>
-      <View style={styles.dateRow}>
-        <Pressable style={styles.dateNavButton} onPress={() => setDedicationDate((d) => addDays(d, -1))}>
-          <Text style={styles.dateNavButtonText}>‹</Text>
-        </Pressable>
-        <Text style={styles.dateText}>{dedicationDate}</Text>
-        <Pressable style={styles.dateNavButton} onPress={() => setDedicationDate((d) => addDays(d, 1))}>
-          <Text style={styles.dateNavButtonText}>›</Text>
-        </Pressable>
+      <View style={styles.section}>
+        <Txt variant="strong">{s.createDedication.dateLabel}</Txt>
+        <View style={styles.dateBar}>
+          <IconButton
+            tinted
+            icon={rtl ? 'right' : 'left'}
+            label={s.dailyLesson.prevDay}
+            onPress={() => setDedicationDate((d) => addDays(d, -1))}
+          />
+          <View>
+            <Txt variant="heading" center>
+              {formatHebrewDay(dedicationDate, profile.language)}
+            </Txt>
+            <Txt center style={styles.civilDate}>
+              {formatCivilDate(dedicationDate)}
+            </Txt>
+          </View>
+          <IconButton
+            tinted
+            icon={rtl ? 'left' : 'right'}
+            label={s.dailyLesson.nextDay}
+            onPress={() => setDedicationDate((d) => addDays(d, 1))}
+          />
+        </View>
       </View>
 
-      <Text style={[styles.label, rtl && styles.textRTL]}>{s.createDedication.durationLabel}</Text>
-      {optionsLoading ? (
-        <Text style={[styles.priceText, rtl && styles.textRTL]}>{s.createDedication.loadingOptions}</Text>
-      ) : options.length === 0 ? (
-        <Text style={[styles.errorText, rtl && styles.textRTL]}>{s.createDedication.noOptionsAvailable}</Text>
-      ) : (
-        <View style={styles.typeList}>
-          {options.map((option) => (
-            <Pressable
-              key={option.id}
-              style={[styles.typeRow, selectedOptionId === option.id && styles.typeRowSelected]}
-              onPress={() => setSelectedOptionId(option.id)}
-            >
-              <Text
-                style={[styles.typeRowText, selectedOptionId === option.id && styles.typeRowTextSelected]}
-              >
-                {option.label} — ₪{option.price}
-              </Text>
-            </Pressable>
+      <View style={styles.section}>
+        <Txt variant="strong">{s.createDedication.durationLabel}</Txt>
+        {optionsLoading ? (
+          <Txt variant="muted">{s.createDedication.loadingOptions}</Txt>
+        ) : options.length === 0 ? (
+          <Txt variant="error">{s.createDedication.noOptionsAvailable}</Txt>
+        ) : (
+          <View role="radiogroup" style={styles.list}>
+            {options.map((option) => (
+              <Choice
+                key={option.id}
+                label={`${option.label} — ₪${option.price}`}
+                selected={selectedOptionId === option.id}
+                onPress={() => setSelectedOptionId(option.id)}
+              />
+            ))}
+          </View>
+        )}
+      </View>
+
+      <View style={styles.section}>
+        <Txt variant="strong">{s.createDedication.typeLabel}</Txt>
+        <View role="radiogroup" style={styles.types}>
+          {DEDICATION_TYPES.map((dedicationType) => (
+            <Choice
+              key={dedicationType}
+              style={styles.type}
+              label={dedicationTypeLabels[dedicationType]}
+              selected={type === dedicationType}
+              onPress={() => setType(dedicationType)}
+            />
           ))}
         </View>
-      )}
-
-      <Text style={[styles.label, rtl && styles.textRTL]}>{s.createDedication.typeLabel}</Text>
-      <View style={styles.typeList}>
-        {DEDICATION_TYPES.map((dedicationType) => (
-          <Pressable
-            key={dedicationType}
-            style={[styles.typeRow, type === dedicationType && styles.typeRowSelected]}
-            onPress={() => setType(dedicationType)}
-          >
-            <Text style={[styles.typeRowText, type === dedicationType && styles.typeRowTextSelected]}>
-              {dedicationTypeLabels[dedicationType]}
-            </Text>
-          </Pressable>
-        ))}
       </View>
 
-      <Text style={[styles.label, rtl && styles.textRTL]}>{s.createDedication.textLabel}</Text>
-      <TextInput
-        style={[styles.textArea, rtl && styles.textRTL]}
-        value={dedicationText}
-        onChangeText={setDedicationText}
-        multiline
-        numberOfLines={4}
-        editable={!submitting}
-      />
+      <View style={styles.section}>
+        <Txt variant="strong">{s.createDedication.textLabel}</Txt>
+        <Field
+          aria-label={s.createDedication.textLabel}
+          value={dedicationText}
+          onChangeText={setDedicationText}
+          multiline
+          numberOfLines={4}
+          editable={!submitting}
+        />
+      </View>
 
-      <Text style={[styles.label, rtl && styles.textRTL]}>{s.createDedication.donorLabel}</Text>
-      <TextInput
-        style={[styles.input, rtl && styles.textRTL]}
-        value={donorName}
-        onChangeText={setDonorName}
-        editable={!submitting}
-      />
+      <View style={styles.section}>
+        <Txt variant="strong">{s.createDedication.donorLabel}</Txt>
+        <Field
+          aria-label={s.createDedication.donorLabel}
+          value={donorName}
+          onChangeText={setDonorName}
+          editable={!submitting}
+        />
+      </View>
 
-      {error && <Text style={styles.errorText}>{error}</Text>}
+      {error && <Txt variant="error">{error}</Txt>}
 
-      <GradientButton
-        style={styles.submitButton}
+      <Button
+        label={s.createDedication.submitButton}
         onPress={handleSubmit}
-        disabled={submitting || optionsLoading || options.length === 0}
-      >
-        {submitting ? (
-          <ActivityIndicator color={colors.onTeal} />
-        ) : (
-          <Text style={styles.submitButtonText}>{s.createDedication.submitButton}</Text>
-        )}
-      </GradientButton>
-      </ScrollView>
-    </SafeAreaView>
+        loading={submitting}
+        disabled={optionsLoading || options.length === 0}
+      />
+    </Screen>
   );
 }
 
 const styles = StyleSheet.create({
-  flexFill: {
-    flex: 1,
-  },
-  container: {
-    padding: 24,
-    gap: 8,
-    backgroundColor: colors.paper0,
-  },
-  centerFill: {
-    flex: 1,
-    alignItems: 'center',
-    justifyContent: 'center',
-    padding: 24,
-    gap: 16,
-    backgroundColor: colors.paper0,
-  },
-  title: {
-    fontSize: 21,
-    fontWeight: '800',
-    color: colors.ink900,
-    marginBottom: 8,
-  },
-  label: {
-    fontSize: 14,
-    color: colors.slate500,
-    marginTop: 8,
-  },
-  textRTL: {
-    writingDirection: 'rtl',
-    textAlign: 'right',
-  },
-  dateRow: {
+  section: { gap: 8 },
+  dateBar: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 16,
-  },
-  dateNavButton: {
-    paddingHorizontal: 12,
-    paddingVertical: 6,
-  },
-  dateNavButtonText: {
-    fontSize: 20,
-    color: colors.teal600,
-    fontWeight: '700',
-  },
-  dateText: {
-    fontSize: 15,
-    color: colors.ink700,
-  },
-  typeList: {
-    gap: 6,
-  },
-  typeRow: {
-    borderWidth: 1,
-    borderColor: colors.line,
-    borderRadius: 12,
-    paddingVertical: 10,
-    paddingHorizontal: 12,
-  },
-  typeRowSelected: {
-    borderColor: colors.teal400,
-    backgroundColor: colors.teal100,
-  },
-  typeRowText: {
-    fontSize: 15,
-    color: colors.ink700,
-  },
-  typeRowTextSelected: {
-    color: colors.teal600,
-    fontWeight: '600',
-  },
-  textArea: {
-    borderWidth: 1,
-    borderColor: colors.line,
-    backgroundColor: colors.paper50,
-    borderRadius: 12,
-    padding: 12,
-    fontSize: 15,
-    minHeight: 90,
-    textAlignVertical: 'top',
-    color: colors.ink900,
-  },
-  input: {
-    borderWidth: 1,
-    borderColor: colors.line,
-    backgroundColor: colors.paper50,
-    borderRadius: 12,
-    padding: 12,
-    fontSize: 15,
-    color: colors.ink900,
-  },
-  priceText: {
-    fontSize: 15,
-    fontWeight: '700',
-    color: colors.amber500,
-    marginTop: 12,
-  },
-  errorText: {
-    color: colors.danger,
-    fontSize: 14,
-  },
-  submitButton: {
-    paddingVertical: 14,
+    justifyContent: 'space-between',
+    padding: 8,
     borderRadius: 999,
+    borderWidth: 1,
+    borderColor: colors.line,
+    backgroundColor: colors.white,
+  },
+  civilDate: { fontSize: 14, lineHeight: 20, color: colors.muted },
+  list: { gap: 8 },
+  types: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
+  type: { flexGrow: 1, flexBasis: '30%' },
+  successIcon: {
+    width: 72,
+    height: 72,
+    borderRadius: 36,
+    alignSelf: 'center',
     alignItems: 'center',
-    marginTop: 16,
-  },
-  submitButtonText: {
-    color: colors.onTeal,
-    fontSize: 16,
-    fontWeight: '700',
-  },
-  successText: {
-    fontSize: 16,
-    textAlign: 'center',
-    color: colors.success,
-  },
-  linkButton: {
-    paddingVertical: 10,
-  },
-  linkButtonText: {
-    color: colors.teal600,
-    fontSize: 15,
-    fontWeight: '600',
+    justifyContent: 'center',
+    backgroundColor: colors.teal,
   },
 });
